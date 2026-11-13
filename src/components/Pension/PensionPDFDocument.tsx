@@ -1,50 +1,73 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
 import { PensionResult } from '@/utils/pensionCalculations';
 
+// Register Nirmala font for crystal-clear English, ₹ symbol & Marathi Unicode rendering
+const isBrowser = typeof window !== 'undefined';
+try {
+    Font.register({
+        family: 'Nirmala',
+        fonts: [
+            {
+                src: isBrowser ? `${window.location.origin}/fonts/Nirmala.ttf` : require('path').resolve('public/fonts/Nirmala.ttf'),
+                fontWeight: 'normal'
+            },
+            {
+                src: isBrowser ? `${window.location.origin}/fonts/NirmalaB.ttf` : require('path').resolve('public/fonts/NirmalaB.ttf'),
+                fontWeight: 'bold'
+            }
+        ]
+    });
+} catch (e) {
+    console.warn('Font registration notice:', e);
+}
+
+// Stop React-PDF from breaking words and numbers with hyphens
+Font.registerHyphenationCallback(word => [word]);
+
 const styles = StyleSheet.create({
-    page: { padding: 35, backgroundColor: '#ffffff', fontFamily: 'Helvetica' },
+    page: { padding: 32, backgroundColor: '#ffffff', fontFamily: 'Nirmala' },
     
     // Header
-    headerContainer: { backgroundColor: '#312e81', padding: 16, marginBottom: 16, borderRadius: 6, textAlign: 'center' },
-    headerTitle: { color: '#ffffff', fontSize: 18, fontWeight: 'extrabold', letterSpacing: 0.5 },
-    headerSubtitle: { color: '#c7d2fe', fontSize: 9, marginTop: 3 },
+    headerContainer: { backgroundColor: '#312e81', padding: 14, marginBottom: 14, borderRadius: 6, textAlign: 'center' },
+    headerTitle: { color: '#ffffff', fontSize: 17, fontWeight: 'bold', letterSpacing: 0.4 },
+    headerSubtitle: { color: '#c7d2fe', fontSize: 9.5, marginTop: 3 },
 
     // Details Grid
-    detailsBox: { marginBottom: 14, padding: 10, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 5 },
-    detailsTitle: { fontSize: 10, fontWeight: 'bold', marginBottom: 6, color: '#1e1b4b' },
+    detailsBox: { marginBottom: 14, padding: 10, backgroundColor: '#f8fafc', borderWidth: 1.2, borderColor: '#64748b', borderRadius: 5 },
+    detailsTitle: { fontSize: 10.5, fontWeight: 'bold', marginBottom: 6, color: '#1e1b4b' },
     detailRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
     detailCol: { width: '48%' },
-    detailText: { fontSize: 8.5, color: '#475569' },
-    detailValue: { fontSize: 8.5, fontWeight: 'bold', color: '#0f172a' },
+    detailText: { fontSize: 9.5, color: '#334155' },
+    detailValue: { fontSize: 9.5, fontWeight: 'bold', color: '#0f172a' },
 
     // Tables
-    table: { width: '100%', marginBottom: 14, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 4, overflow: 'hidden' },
-    tableHeaderRow: { flexDirection: 'row', padding: 6, borderBottomWidth: 1 },
-    tableRow: { flexDirection: 'row', padding: 5, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
-    colLeft: { flex: 1.5, fontSize: 8.5, color: '#334155' },
-    colRight: { flex: 1, fontSize: 8.5, textAlign: 'right', fontWeight: 'bold', color: '#0f172a' },
+    table: { width: '100%', marginBottom: 13, borderWidth: 1.2, borderColor: '#334155', borderRadius: 4, overflow: 'hidden' },
+    tableHeaderRow: { flexDirection: 'row', paddingVertical: 6, paddingHorizontal: 8, borderBottomWidth: 1.2, borderBottomColor: '#334155' },
+    tableRow: { flexDirection: 'row', paddingVertical: 5.5, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: '#cbd5e1' },
+    colLeft: { flex: 1.6, fontSize: 9.5, color: '#1e293b' },
+    colRight: { flex: 1, fontSize: 9.5, textAlign: 'right', fontWeight: 'bold', color: '#0f172a' },
     
     // Specific Headers
-    blueHeader: { backgroundColor: '#e0e7ff', borderBottomColor: '#c7d2fe' },
-    purpleHeader: { backgroundColor: '#f3e8ff', borderBottomColor: '#e9d5ff' },
-    greenHeader: { backgroundColor: '#ecfdf5', borderBottomColor: '#a7f3d0' },
-    totalRow: { backgroundColor: '#f8fafc', borderTopWidth: 1.5, borderTopColor: '#cbd5e1' },
+    blueHeader: { backgroundColor: '#e0e7ff', borderBottomColor: '#6366f1' },
+    purpleHeader: { backgroundColor: '#f3e8ff', borderBottomColor: '#a855f7' },
+    greenHeader: { backgroundColor: '#ecfdf5', borderBottomColor: '#10b981' },
+    totalRow: { backgroundColor: '#f1f5f9', borderTopWidth: 1.5, borderTopColor: '#334155', borderBottomWidth: 0 },
 
     // Highlights Box
-    summaryInflowBox: { backgroundColor: '#047857', padding: 12, borderRadius: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    summaryInflowBox: { backgroundColor: '#047857', padding: 12, borderRadius: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
     inflowLabel: { color: '#ffffff', fontSize: 11, fontWeight: 'bold' },
-    inflowValue: { color: '#ffffff', fontSize: 15, fontWeight: 'extrabold' },
+    inflowValue: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' },
 
     // Signatures
-    signaturesRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 25, paddingHorizontal: 15 },
+    signaturesRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 22, paddingHorizontal: 15 },
     sigBlock: { alignItems: 'center', width: '38%' },
-    sigLine: { borderTopWidth: 1, borderTopColor: '#000', width: '100%', marginBottom: 4 },
-    sigTitle: { fontSize: 8.5, fontWeight: 'bold', color: '#334155' },
+    sigLine: { borderTopWidth: 1, borderTopColor: '#0f172a', width: '100%', marginBottom: 4 },
+    sigTitle: { fontSize: 9, fontWeight: 'bold', color: '#334155' },
 
     // Footer
     footer: { position: 'absolute', bottom: 15, left: 0, right: 0, textAlign: 'center' },
-    footerText: { fontSize: 7.5, color: '#94a3b8' }
+    footerText: { fontSize: 8, color: '#64748b' }
 });
 
 interface PensionPDFProps {
@@ -54,6 +77,15 @@ interface PensionPDFProps {
 const formatINR = (val: number) => {
     if (val === undefined || val === null || isNaN(val)) return '0.00';
     return val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+const formatDateDMY = (dateStr?: string) => {
+    if (!dateStr) return '-';
+    const parts = dateStr.split('-');
+    if (parts.length === 3 && parts[0].length === 4) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateStr;
 };
 
 const PensionPDFDocument: React.FC<PensionPDFProps> = ({ result }) => {
@@ -88,15 +120,15 @@ const PensionPDFDocument: React.FC<PensionPDFProps> = ({ result }) => {
                             <Text style={styles.detailText}>Employee Name: <Text style={styles.detailValue}>{result.name || '-'}</Text></Text>
                         </View>
                         <View style={styles.detailCol}>
-                            <Text style={styles.detailText}>Date of Birth: <Text style={styles.detailValue}>{result.dob || '-'}</Text></Text>
+                            <Text style={styles.detailText}>Date of Birth: <Text style={styles.detailValue}>{formatDateDMY(result.dob)}</Text></Text>
                         </View>
                     </View>
                     <View style={styles.detailRow}>
                         <View style={styles.detailCol}>
-                            <Text style={styles.detailText}>Date of Joining: <Text style={styles.detailValue}>{result.doj || '-'}</Text></Text>
+                            <Text style={styles.detailText}>Date of Joining: <Text style={styles.detailValue}>{formatDateDMY(result.doj)}</Text></Text>
                         </View>
                         <View style={styles.detailCol}>
-                            <Text style={styles.detailText}>Date of Retirement: <Text style={styles.detailValue}>{result.retirementDate || '-'}</Text></Text>
+                            <Text style={styles.detailText}>Date of Retirement: <Text style={styles.detailValue}>{formatDateDMY(result.retirementDate)}</Text></Text>
                         </View>
                     </View>
                     <View style={styles.detailRow}>

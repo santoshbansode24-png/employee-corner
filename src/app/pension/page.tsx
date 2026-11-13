@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Landmark, Download, FileText, Sparkles, ShieldCheck, HeartHandshake, Coins, Clock } from "lucide-react";
 import { calculatePensionLogic, PensionResult } from '@/utils/pensionCalculations';
+import { getMaharashtraDARate } from '@/utils/arrearsCalculations';
 import PensionPDFDocument from '@/components/Pension/PensionPDFDocument';
 
 // Dynamically import PDFDownloadLink to prevent SSR hydration crashes
@@ -59,9 +60,33 @@ export default function PensionPage() {
                     const retYear = birthYear + retAge;
                     const targetMonth = isFirstOfMonth ? birthMonth : birthMonth + 1;
                     
-                    // Last day of targetMonth:
+                    // Last day of targetMonth (formatted in local time to avoid UTC -1 day shift):
                     const lastDay = new Date(retYear, targetMonth, 0);
-                    next.retirementDate = lastDay.toISOString().split('T')[0];
+                    const yStr = lastDay.getFullYear();
+                    const mStr = String(lastDay.getMonth() + 1).padStart(2, '0');
+                    const dStr = String(lastDay.getDate()).padStart(2, '0');
+                    next.retirementDate = `${yStr}-${mStr}-${dStr}`;
+
+                    // Auto-sync official Maharashtra DA rate for that retirement month/year
+                    const autoDa = getMaharashtraDARate(lastDay.getMonth() + 1, yStr);
+                    if (autoDa > 0) {
+                        next.daRate = autoDa;
+                    }
+                }
+            }
+
+            // Also auto-sync DA rate when user manually edits retirementDate
+            if (name === 'retirementDate' && value) {
+                const parts = value.split('-');
+                if (parts.length === 3) {
+                    const y = parseInt(parts[0], 10);
+                    const m = parseInt(parts[1], 10);
+                    if (!isNaN(y) && !isNaN(m)) {
+                        const autoDa = getMaharashtraDARate(m, y);
+                        if (autoDa > 0) {
+                            next.daRate = autoDa;
+                        }
+                    }
                 }
             }
 
@@ -78,9 +103,9 @@ export default function PensionPage() {
     const loadSampleData = () => {
         const sample = {
             name: 'Prakash R. Shinde',
-            dob: '1966-07-15',
-            doj: '1992-08-01',
-            retirementDate: '2024-07-31',
+            dob: '1968-07-15',
+            doj: '1994-08-01',
+            retirementDate: '2026-07-31',
             retirementAge: '58',
             basicPay: '78800',
             earnedLeave: '300',
@@ -217,15 +242,35 @@ export default function PensionPage() {
                                     </div>
                                     <div className="space-y-1.5 md:col-span-2">
                                         <Label className="text-xs font-semibold text-slate-700">Current Dearness Relief / DA Rate (महागाई भत्ता %)</Label>
-                                        <Input 
-                                            type="number" 
-                                            name="daRate" 
-                                            value={formData.daRate} 
-                                            onChange={handleInputChange} 
-                                            step="0.01" 
-                                            required 
-                                            className="bg-slate-50 border-slate-200 focus:ring-indigo-500" 
-                                        />
+                                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                            <Input 
+                                                type="number" 
+                                                name="daRate" 
+                                                value={formData.daRate} 
+                                                onChange={handleInputChange} 
+                                                step="0.01" 
+                                                min={0}
+                                                max={200}
+                                                required 
+                                                className="bg-slate-50 border-slate-200 focus:ring-indigo-500 sm:w-36 font-semibold text-indigo-900" 
+                                            />
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {[53, 55, 58, 60, 63].map((rate) => (
+                                                    <button
+                                                        key={rate}
+                                                        type="button"
+                                                        onClick={() => setFormData(prev => ({ ...prev, daRate: rate }))}
+                                                        className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                                                            Number(formData.daRate) === rate
+                                                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                                                : 'bg-white text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200'
+                                                        }`}
+                                                    >
+                                                        {rate}%
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                                 <Button 
@@ -304,7 +349,9 @@ export default function PensionPage() {
                                     <CardContent className="p-5">
                                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Retirement Gratuity (DCRG)</span>
                                         <span className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 block">₹ {formatINR(result.gratuity)}</span>
-                                        <p className="text-[11px] text-emerald-600 mt-1">Max Ceiling ₹25 Lakhs</p>
+                                        <p className="text-[11px] text-emerald-600 mt-1">
+                                            {result.daRate >= 50 ? 'Max Ceiling ₹25 Lakhs' : 'Max Ceiling ₹20 Lakhs'}
+                                        </p>
                                     </CardContent>
                                 </Card>
 
