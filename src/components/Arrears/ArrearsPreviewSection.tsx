@@ -58,7 +58,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
     // Number of standard allowance columns active (Pay is always 1)
     const allowanceCount = 1 + (includeDA ? 1 : 0) + (includeHRA ? 1 : 0) + (includeTA ? 1 : 0);
     const dueDrawnColSpan = allowanceCount + customColumns.length + 1; // +1 for Total
-    const diffColSpan = allowanceCount + customColumns.length + (category === 'NPS' ? 2 : 1);
+    const diffColSpan = allowanceCount + customColumns.length + (category === 'NPS' ? 3 : 2);
 
     const fromFormatted = formatDateDMY(fromMonth);
     const toFormatted = formatDateDMY(toMonth);
@@ -203,6 +203,9 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                     <th className="p-1.5 text-center font-extrabold text-orange-950 bg-[#fed7aa] whitespace-nowrap border-l border-r border-orange-300">
                                         TOTAL AMOUNT
                                     </th>
+                                    <th className="p-1.5 text-center font-extrabold text-emerald-950 bg-[#dcfce7] whitespace-nowrap border-r border-slate-200">
+                                        GROSS AMOUNT
+                                    </th>
                                     {category === 'NPS' && <th className="p-1.5 border-r border-slate-200 bg-white"></th>}
                                     <th className="p-1.5 bg-[#dcfce7]"></th>
                                 </tr>
@@ -272,6 +275,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                             <td className="p-2 text-center font-medium text-slate-800">{formatINR(row.nps14)}</td>
                                         )}
                                         <td className="p-2 text-center font-bold bg-[#fed7aa]/50 text-orange-950 border-l border-r border-orange-200">{formatINR(row.totalAmount)}</td>
+                                        <td className="p-2 text-center font-bold bg-[#dcfce7]/40 text-slate-800 border-r border-slate-200">{formatINR(row.grossAmount)}</td>
                                         {category === 'NPS' && (
                                             <td className="p-2 text-center font-semibold text-slate-800 border-r border-slate-200">{formatINR(row.dcps)}</td>
                                         )}
@@ -312,6 +316,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                         <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold border-r border-emerald-400">{formatINR(summary.totalNPS14)}</td>
                                     )}
                                     <td className="p-2.5 text-center bg-[#fed7aa] text-black font-black border-r border-orange-300">{formatINR(summary.totalTotalAmount)}</td>
+                                    <td className="p-2.5 text-center bg-[#f472b6] text-black font-black border-r border-pink-400">{formatINR(summary.totalGrossAmount || summary.totalDiff)}</td>
                                     {/* DCPS & Net Totals */}
                                     {category === 'NPS' && (
                                         <td className="p-2.5 text-center bg-[#fef08a] text-[#dc2626] font-black border-r border-yellow-400">{formatINR(summary.totalDCPS)}</td>

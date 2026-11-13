@@ -303,11 +303,12 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
     const wTotal = 5.2;
     const wNps14 = isNps ? 4.4 : 0;
     const wTotalAmount = 5.6;
+    const wGrossAmount = 5.4;
     const wDcps = isNps ? 4.2 : 0;
     const wNet = 5.6;
 
     const dueDrawnWeight = wPay + wDa + wHra + wTa + (customColumns.length * wCustom) + wTotal;
-    const diffWeight = wPay + wDa + wHra + wTa + (customColumns.length * wCustom) + wNps14 + wTotalAmount;
+    const diffWeight = wPay + wDa + wHra + wTa + (customColumns.length * wCustom) + wNps14 + wTotalAmount + wGrossAmount;
     const totalWeight = wSr + wMonth + (dueDrawnWeight * 2) + diffWeight + wDcps + wNet;
     const scale = 100 / totalWeight;
 
@@ -321,10 +322,11 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
     const colDueDrawnTotal = wTotal * scale;
     const colNps14 = isNps ? (wNps14 * scale) : 0;
     const colTotalAmount = wTotalAmount * scale;
+    const colGrossAmount = wGrossAmount * scale;
     const dcpsWidth = isNps ? (wDcps * scale) : 0;
 
     const dueDrawnGroupWidth = colPay + colDa + colHra + colTa + (customColumns.length * colCustom) + colDueDrawnTotal;
-    const diffGroupWidth = colPay + colDa + colHra + colTa + (customColumns.length * colCustom) + colNps14 + colTotalAmount;
+    const diffGroupWidth = colPay + colDa + colHra + colTa + (customColumns.length * colCustom) + colNps14 + colTotalAmount + colGrossAmount;
 
     // Net Payable cleanly takes the remaining exact fraction to guarantee 100.00% total width
     const netWidth = 100 - (srWidth + monthWidth + (dueDrawnGroupWidth * 2) + diffGroupWidth + dcpsWidth);
@@ -456,6 +458,9 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 )}
                 <View style={[styles.subHeaderCell, { width: pw(colTotalAmount), backgroundColor: '#fed7aa' }]}>
                     <Text style={[styles.subHeaderText, { color: '#7c2d12', fontWeight: 'bold', fontSize: 9 }]}>TOTAL AMOUNT</Text>
+                </View>
+                <View style={[styles.subHeaderCell, { width: pw(colGrossAmount), backgroundColor: '#dcfce7' }]}>
+                    <Text style={[styles.subHeaderText, { color: '#064e3b', fontWeight: 'bold', fontSize: 9 }]}>GROSS AMOUNT</Text>
                 </View>
                 
                 {/* DCPS & Net Payable Sub Headers */}
@@ -600,6 +605,9 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                         <View style={[styles.cell, { width: pw(colTotalAmount), backgroundColor: '#fed7aa' }]}>
                             <Text style={[styles.cellNumberBold, { color: '#0f172a' }]}>{formatRupees(row.totalAmount)}</Text>
                         </View>
+                        <View style={[styles.cell, { width: pw(colGrossAmount), backgroundColor: '#f8fafc' }]}>
+                            <Text style={styles.cellNumberBold}>{formatRupees(row.grossAmount)}</Text>
+                        </View>
                         
                         {/* DCPS & Net Payable Data */}
                         {isNps && (
@@ -707,6 +715,9 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 )}
                 <View style={[styles.totalCell, { width: pw(colTotalAmount), backgroundColor: '#fed7aa' }]}>
                     <Text style={[styles.totalTextNumber, { color: '#0f172a' }]}>{formatRupees(summary.totalTotalAmount)}</Text>
+                </View>
+                <View style={[styles.totalCell, { width: pw(colGrossAmount), backgroundColor: '#f472b6' }]}>
+                    <Text style={[styles.totalTextNumber, { color: '#0f172a' }]}>{formatRupees(summary.totalGrossAmount || summary.totalDiff)}</Text>
                 </View>
                 
                 {/* DCPS & Net Totals */}
