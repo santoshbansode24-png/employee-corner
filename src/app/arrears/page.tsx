@@ -91,7 +91,7 @@ export default function ArrearsPage() {
     }, []);
 
     const handleAddPeriod = useCallback((type: string) => {
-        const newPeriod = { from: '', pay: 0, daRate: 0, hraRate: 0, ta: 0, custom: {} };
+        const newPeriod = { from: '', pay: 0, daRate: 0, hraRate: 0, hraCity: '', ta: 0, custom: {} };
         if (type === 'due') {
             setDuePromotionPeriods(prev => [...prev, newPeriod]);
         } else {

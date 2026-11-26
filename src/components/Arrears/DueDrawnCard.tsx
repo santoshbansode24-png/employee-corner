@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Landmark, TrendingDown, Trash2 } from "lucide-react";
 import ComponentInputGroup from './ComponentInputGroup';
 import { DateInput } from "@/components/ui/date-input";
+import { getMaharashtraDARate, getMaharashtraHRARate } from '@/utils/arrearsCalculations';
 
 interface DueDrawnProps {
     type: 'due' | 'drawn';
@@ -58,6 +59,26 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
         : 'text-white border-0 bg-[#ea580c] hover:bg-[#c2410c] w-full mt-2 font-bold shadow-md h-12 rounded-xl transition-all cursor-pointer';
 
     const daAmt = components['daRate']?.[0]?.amount;
+    const hraCityVal = components['hraRate']?.[0]?.amount || '';
+
+    let startYear = new Date().getFullYear();
+    let startMonth = new Date().getMonth() + 1;
+    if (fromMonth) {
+        const parts = fromMonth.split('-').map(Number);
+        if (parts[0] && parts[1]) {
+            startYear = parts[0];
+            startMonth = parts[1];
+        }
+    }
+    const effectiveDaForPreview = daAmt && !isNaN(parseFloat(daAmt))
+        ? parseFloat(daAmt)
+        : (autoDAMaharashtra ? getMaharashtraDARate(startMonth, startYear) : 0);
+    const rateX = getMaharashtraHRARate(startMonth, startYear, 'X', effectiveDaForPreview);
+    const rateY = getMaharashtraHRARate(startMonth, startYear, 'Y', effectiveDaForPreview);
+    const rateZ = getMaharashtraHRARate(startMonth, startYear, 'Z', effectiveDaForPreview);
+    const globalCityRate = getMaharashtraHRARate(startMonth, startYear, cityCategory || 'Z', effectiveDaForPreview);
+    const labelColor = isDue ? 'text-emerald-700' : 'text-orange-600';
+    const focusRing = isDue ? 'focus-within:ring-emerald-500 focus-within:border-emerald-500' : 'focus-within:ring-orange-500 focus-within:border-orange-500';
 
     return (
         <Card className={`shadow-sm border-2 ${cardBorderColor} h-full flex flex-col rounded-xl overflow-hidden`}>
@@ -104,19 +125,25 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                 )}
 
                 {includeHRA && (
-                    <ComponentInputGroup 
-                        type={type}
-                        compKey="hraRate"
-                        label={`HRA Rate ${autoHRAMaharashtra ? '(Auto)' : ''}`}
-                        inputClass={inputClass}
-                        items={components.hraRate}
-                        updateComponent={updateComponent}
-                        fromMonth={fromMonth}
-                        cityCategory={cityCategory}
-                        isAutoDA={false}
-                        isAutoHRA={autoHRAMaharashtra}
-                        daRateItemAmount={daAmt}
-                    />
+                    <div className="relative pt-4">
+                        <div className="absolute top-0 left-2 z-10 px-1 bg-white">
+                            <span className={`text-xs font-bold uppercase tracking-wider ${labelColor}`}>
+                                HRA City {autoHRAMaharashtra ? '(Auto %)' : ''}
+                            </span>
+                        </div>
+                        <div className={`relative flex items-center bg-transparent border-2 rounded-lg transition-all ${focusRing} ${inputClass}`}>
+                            <select
+                                value={hraCityVal === 'X' || hraCityVal === 'Y' || hraCityVal === 'Z' ? hraCityVal : ''}
+                                onChange={(e) => updateComponent(type, 'hraRate', 0, 'amount', e.target.value)}
+                                className="w-full bg-transparent border-none text-base font-semibold text-gray-800 focus:outline-none py-3.5 px-4 cursor-pointer"
+                            >
+                                <option value="">Default ({cityCategory || 'Z'} City — {globalCityRate}%)</option>
+                                <option value="X">X City (Metro — {rateX}%)</option>
+                                <option value="Y">Y City ({rateY}%)</option>
+                                <option value="Z">Z City ({rateZ}%)</option>
+                            </select>
+                        </div>
+                    </div>
                 )}
 
                 {includeTA && (
@@ -209,14 +236,17 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                     )}
                                     {includeHRA && (
                                         <div>
-                                            <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">HRA (%)</label>
-                                            <input 
-                                                type="number" 
-                                                placeholder="HRA %" 
-                                                value={period.hraRate || ''} 
-                                                onChange={(e) => updatePromotionPeriod(type, idx, 'hraRate', Number(e.target.value))} 
-                                                className="w-full bg-white border border-gray-200 rounded p-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-opacity-50"
-                                            />
+                                            <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">HRA City</label>
+                                            <select
+                                                value={period.hraCity || ''}
+                                                onChange={(e) => updatePromotionPeriod(type, idx, 'hraCity', e.target.value)}
+                                                className="w-full bg-white border border-gray-200 rounded p-1.5 text-xs h-8 focus:outline-none focus:ring-1 focus:ring-opacity-50 cursor-pointer"
+                                            >
+                                                <option value="">Same / Auto</option>
+                                                <option value="X">X City</option>
+                                                <option value="Y">Y City</option>
+                                                <option value="Z">Z City</option>
+                                            </select>
                                         </div>
                                     )}
                                     {includeTA && (

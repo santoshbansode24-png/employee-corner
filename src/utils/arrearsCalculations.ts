@@ -415,20 +415,49 @@ export const calculateArrearsLogic = (params: any) => {
             dueDAAmt = Math.round(duePeriodPay * dueDARate / 100);
         }
 
+        // Helper to resolve HRA % and Amount from X/Y/Z city selection or legacy numeric override
+        const computeHRA = (
+            hraEntries: any[],
+            activePromo: any,
+            periodPay: number,
+            daRate: number
+        ) => {
+            let effectiveCity = basicInfo.cityCategory || 'Z';
+            const rawAmount = hraEntries?.[0]?.amount;
+            const isCityStr = rawAmount === 'X' || rawAmount === 'Y' || rawAmount === 'Z';
+            if (isCityStr) {
+                effectiveCity = rawAmount;
+            }
+            if (activePromo?.hraCity === 'X' || activePromo?.hraCity === 'Y' || activePromo?.hraCity === 'Z') {
+                effectiveCity = activePromo.hraCity;
+            }
+
+            let hraRate = 0;
+            const userHraNum = isCityStr ? null : getValueForMonth(hraEntries, month, year);
+            if (activePromo && !activePromo.hraCity && parseFloat(activePromo.hraRate) > 0) {
+                hraRate = parseFloat(activePromo.hraRate);
+            } else if (userHraNum !== null) {
+                hraRate = userHraNum;
+            } else if (toggles.autoHRAMaharashtra || isCityStr || Boolean(activePromo?.hraCity)) {
+                hraRate = getMaharashtraHRARate(month, year, effectiveCity, daRate);
+            }
+
+            const getMinHRA = (cat: string) => { if (cat === 'X') return 5400; if (cat === 'Y') return 3600; if (cat === 'Z') return 1800; return 0; };
+            const minHRA = getMinHRA(effectiveCity);
+            const proratedMinHRA = isFullMonth ? minHRA : Math.round((minHRA * days) / totalDaysInMonth);
+            let hraAmt = Math.round(periodPay * hraRate / 100);
+            if (hraRate > 0 && hraAmt < proratedMinHRA) hraAmt = proratedMinHRA;
+
+            return { hraRate, hraAmt };
+        };
+
         // Due HRA
         let dueHRA = 0;
         let dueHRAAmt = 0;
         if (includeHRA) {
-            let userDueHra = getValueForMonth(dueComponents.hraRate, month, year);
-            dueHRA = userDueHra !== null ? userDueHra : (toggles.autoHRAMaharashtra ? getMaharashtraHRARate(month, year, basicInfo.cityCategory, dueDARate) : 0);
-            if (activeDuePromotion && parseFloat(activeDuePromotion.hraRate) > 0) {
-                dueHRA = parseFloat(activeDuePromotion.hraRate);
-            }
-            const getMinHRA = (cat: string) => { if (cat === 'X') return 5400; if (cat === 'Y') return 3600; if (cat === 'Z') return 1800; return 0; };
-            const minHRA = getMinHRA(basicInfo.cityCategory);
-            const proratedMinHRA = isFullMonth ? minHRA : Math.round((minHRA * days) / totalDaysInMonth);
-            dueHRAAmt = Math.round(duePeriodPay * dueHRA / 100);
-            if (dueHRA > 0 && dueHRAAmt < proratedMinHRA) dueHRAAmt = proratedMinHRA;
+            const res = computeHRA(dueComponents.hraRate, activeDuePromotion, duePeriodPay, dueDARate);
+            dueHRA = res.hraRate;
+            dueHRAAmt = res.hraAmt;
         }
 
         // Due TA
@@ -485,16 +514,9 @@ export const calculateArrearsLogic = (params: any) => {
         let drawnHRA = 0;
         let drawnHRAAmt = 0;
         if (includeHRA) {
-            let userDrawnHra = getValueForMonth(drawnComponents.hraRate, month, year);
-            drawnHRA = userDrawnHra !== null ? userDrawnHra : (toggles.autoHRAMaharashtra ? getMaharashtraHRARate(month, year, basicInfo.cityCategory, drawnDARate) : 0);
-            if (activeDrawnPromotion && parseFloat(activeDrawnPromotion.hraRate) > 0) {
-                drawnHRA = parseFloat(activeDrawnPromotion.hraRate);
-            }
-            const getMinHRA = (cat: string) => { if (cat === 'X') return 5400; if (cat === 'Y') return 3600; if (cat === 'Z') return 1800; return 0; };
-            const minHRA = getMinHRA(basicInfo.cityCategory);
-            const proratedMinHRA = isFullMonth ? minHRA : Math.round((minHRA * days) / totalDaysInMonth);
-            drawnHRAAmt = Math.round(drawnPeriodPay * drawnHRA / 100);
-            if (drawnHRA > 0 && drawnHRAAmt < proratedMinHRA) drawnHRAAmt = proratedMinHRA;
+            const res = computeHRA(drawnComponents.hraRate, activeDrawnPromotion, drawnPeriodPay, drawnDARate);
+            drawnHRA = res.hraRate;
+            drawnHRAAmt = res.hraAmt;
         }
 
         // Drawn TA
