@@ -203,44 +203,44 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                         </button>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                                    <div>
-                                        <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">Effective Date (लागू दिनांक - DD/MM/YYYY)</label>
+                                <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                                    <div className="col-span-2 sm:col-span-3">
+                                        <label className="text-[10px] font-semibold text-gray-600 block mb-1">Effective Date (लागू दिनांक - DD/MM/YYYY)</label>
                                         <DateInput 
                                             value={period.from ? (period.from.length === 7 ? `${period.from}-01` : period.from) : ''} 
                                             onChange={(e) => updatePromotionPeriod(type, idx, 'from', e.target.value)} 
-                                            className="bg-white border-gray-200 text-xs py-1 h-8"
+                                            className="bg-white border-gray-200 text-xs md:text-xs font-medium pl-2.5 pr-8 py-1.5 h-9"
                                         />
                                     </div>
-                                    <div>
-                                        <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">New Basic (₹)</label>
+                                    <div className="col-span-2 sm:col-span-3">
+                                        <label className="text-[10px] font-semibold text-gray-600 block mb-1">New Basic (₹)</label>
                                         <input 
                                             type="number" 
                                             placeholder="Basic Pay" 
                                             value={period.pay || ''} 
                                             onChange={(e) => updatePromotionPeriod(type, idx, 'pay', Number(e.target.value))} 
-                                            className="w-full bg-white border border-gray-200 rounded p-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-opacity-50"
+                                            className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                         />
                                     </div>
                                     {includeDA && (
-                                        <div>
-                                            <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">DA (%)</label>
+                                        <div className="col-span-1 sm:col-span-2">
+                                            <label className="text-[10px] font-semibold text-gray-600 block mb-1">DA (%)</label>
                                             <input 
                                                 type="number" 
                                                 placeholder="DA %" 
                                                 value={period.daRate || ''} 
                                                 onChange={(e) => updatePromotionPeriod(type, idx, 'daRate', Number(e.target.value))} 
-                                                className="w-full bg-white border border-gray-200 rounded p-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-opacity-50"
+                                                className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                             />
                                         </div>
                                     )}
                                     {includeHRA && (
-                                        <div>
-                                            <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">HRA City</label>
+                                        <div className="col-span-1 sm:col-span-2">
+                                            <label className="text-[10px] font-semibold text-gray-600 block mb-1">HRA City</label>
                                             <select
                                                 value={period.hraCity || ''}
                                                 onChange={(e) => updatePromotionPeriod(type, idx, 'hraCity', e.target.value)}
-                                                className="w-full bg-white border border-gray-200 rounded p-1.5 text-xs h-8 focus:outline-none focus:ring-1 focus:ring-opacity-50 cursor-pointer"
+                                                className="w-full bg-white border border-gray-200 rounded-md px-2 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50 cursor-pointer"
                                             >
                                                 <option value="">Same / Auto</option>
                                                 <option value="X">X City</option>
@@ -250,20 +250,20 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                         </div>
                                     )}
                                     {includeTA && (
-                                        <div>
-                                            <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">TA (₹)</label>
+                                        <div className="col-span-1 sm:col-span-2">
+                                            <label className="text-[10px] font-semibold text-gray-600 block mb-1">TA (₹)</label>
                                             <input 
                                                 type="number" 
                                                 placeholder="TA" 
                                                 value={period.ta || ''} 
                                                 onChange={(e) => updatePromotionPeriod(type, idx, 'ta', Number(e.target.value))} 
-                                                className="w-full bg-white border border-gray-200 rounded p-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-opacity-50"
+                                                className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                             />
                                         </div>
                                     )}
                                     {customColumns.map(col => (
-                                        <div key={col.id}>
-                                            <label className="text-[10px] font-semibold text-gray-500 block mb-0.5">{col.label}</label>
+                                        <div key={col.id} className="col-span-1 sm:col-span-2">
+                                            <label className="text-[10px] font-semibold text-gray-600 block mb-1">{col.label}</label>
                                             <input 
                                                 type="number" 
                                                 placeholder={col.label} 
@@ -272,7 +272,7 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                                     const updatedCustom = { ...(period.custom || {}), [col.id]: Number(e.target.value) };
                                                     updatePromotionPeriod(type, idx, 'custom', updatedCustom);
                                                 }} 
-                                                className="w-full bg-white border border-gray-200 rounded p-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-opacity-50"
+                                                className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                             />
                                         </div>
                                     ))}
