@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AppSidebar } from "@/components/layout/AppSidebar";
-import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { CapacitorBridge } from "@/components/CapacitorBridge";
 
 const geistSans = Geist({
@@ -38,11 +37,10 @@ export default function RootLayout({
       >
         <CapacitorBridge />
         <AppSidebar>
-            <div className="pt-safe pb-20 md:pb-0">
+            <div>
               {children}
             </div>
         </AppSidebar>
-        <MobileBottomNav />
       </body>
     </html>
   );
