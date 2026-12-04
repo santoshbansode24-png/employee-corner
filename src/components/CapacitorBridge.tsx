@@ -19,6 +19,28 @@ function blobToBase64(blob: Blob): Promise<string> {
     });
 }
 
+async function saveAndShareBlobUrl(blobUrl: string, suggestedName?: string | null) {
+    const response = await fetch(blobUrl);
+    const blob = await response.blob();
+    const base64Data = await blobToBase64(blob);
+    const ext = blob.type.includes("wordprocessingml") ? "docx" : "pdf";
+    const fileName = (suggestedName || `Employee_Corner_${Date.now()}.${ext}`).replace(/[^a-zA-Z0-9._-]/g, "_");
+
+    const saved = await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: Directory.Cache,
+        recursive: true
+    });
+
+    await Share.share({
+        title: fileName,
+        text: "Generated from Employee Corner 2.0",
+        url: saved.uri,
+        dialogTitle: "Open or Save Document"
+    });
+}
+
 export function CapacitorBridge() {
     useEffect(() => {
         if (!Capacitor.isNativePlatform()) return;
@@ -40,41 +62,36 @@ export function CapacitorBridge() {
 
             const href = anchor.getAttribute("href") || "";
             const downloadName = anchor.getAttribute("download");
-            if (!href.startsWith("blob:") && !downloadName) return;
+            if (!href.startsWith("blob:")) return;
 
-            if (href.startsWith("blob:")) {
-                e.preventDefault();
-                e.stopPropagation();
-                try {
-                    const response = await fetch(href);
-                    const blob = await response.blob();
-                    const base64Data = await blobToBase64(blob);
-                    const fileName = (downloadName || `Employee_Corner_${Date.now()}.pdf`).replace(/[^a-zA-Z0-9._-]/g, "_");
-
-                    const saved = await Filesystem.writeFile({
-                        path: fileName,
-                        data: base64Data,
-                        directory: Directory.Cache,
-                        recursive: true
-                    });
-
-                    await Share.share({
-                        title: fileName,
-                        text: "Generated from Employee Corner 2.0",
-                        url: saved.uri,
-                        dialogTitle: "Open or Save Document"
-                    });
-                } catch (err) {
-                    console.error("Capacitor native file save error:", err);
-                    alert("Could not save file on device. Please try again.");
-                }
+            e.preventDefault();
+            e.stopPropagation();
+            try {
+                await saveAndShareBlobUrl(href, downloadName);
+            } catch (err) {
+                console.error("Capacitor native file save error:", err);
+                alert("Could not save file on device. Please try again.");
             }
         };
+
+        // 3. Intercept window.open('blob:...') (e.g., Medical PDF Preview) on native Android
+        const originalOpen = window.open.bind(window);
+        window.open = ((url?: string | URL, target?: string, features?: string) => {
+            const urlStr = url ? String(url) : "";
+            if (urlStr.startsWith("blob:")) {
+                saveAndShareBlobUrl(urlStr).catch((err) => {
+                    console.error("Capacitor native preview error:", err);
+                });
+                return null;
+            }
+            return originalOpen(url, target, features);
+        }) as typeof window.open;
 
         document.addEventListener("click", handleAnchorClick, true);
 
         return () => {
             document.removeEventListener("click", handleAnchorClick, true);
+            window.open = originalOpen;
             backListenerPromise.then((handle) => handle.remove()).catch(() => {});
         };
     }, []);
