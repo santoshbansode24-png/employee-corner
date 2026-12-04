@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, Info, Search, Printer, CheckCircle2, ArrowUpRight } from "lucide-react";
+import { TrendingUp, Search, Printer, CheckCircle2, X } from "lucide-react";
 
 // Complete Maharashtra State 7th Pay Commission Matrix (S-1 to S-31)
 const payMatrix: Record<number, { basePay: number; gradePay: string; cadre: string }> = {
@@ -41,29 +41,68 @@ const payMatrix: Record<number, { basePay: number; gradePay: string; cadre: stri
     31: { basePay: 225000, gradePay: "Cabinet Sec", cadre: "Apex Scale" },
 };
 
+const calculateIncrements = (basePay: number) => {
+    const increments = [basePay];
+    let currentPay = basePay;
+
+    for (let i = 1; i <= 40; i++) {
+        // Standard 7th CPC: Next Pay = round((currentPay × 1.03) / 100) × 100
+        const nextPay = Math.round((currentPay * 1.03) / 100) * 100;
+        increments.push(nextPay);
+        currentPay = nextPay;
+    }
+
+    return increments;
+};
+
+const COLUMN_THEMES = [
+    { header: "bg-blue-600 text-white", cell: "text-blue-900 bg-blue-50/30", badge: "bg-blue-100 text-blue-800 border-blue-200" },
+    { header: "bg-emerald-600 text-white", cell: "text-emerald-900 bg-emerald-50/30", badge: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+    { header: "bg-violet-600 text-white", cell: "text-violet-900 bg-violet-50/30", badge: "bg-violet-100 text-violet-800 border-violet-200" },
+    { header: "bg-amber-600 text-white", cell: "text-amber-900 bg-amber-50/30", badge: "bg-amber-100 text-amber-800 border-amber-200" },
+];
+
 export default function PayScalePage() {
-    const [selectedLevel, setSelectedLevel] = useState(15);
+    const [selectedLevels, setSelectedLevels] = useState<number[]>([13, 14, 15]);
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPayInput, setCurrentPayInput] = useState('');
+    const [limitWarning, setLimitWarning] = useState(false);
 
-    const calculateIncrements = (basePay: number) => {
-        const increments = [basePay];
-        let currentPay = basePay;
-
-        for (let i = 1; i <= 40; i++) {
-            // Standard 7th CPC: Next Pay = round((currentPay × 1.03) / 100) × 100
-            const nextPay = Math.round((currentPay * 1.03) / 100) * 100;
-            increments.push(nextPay);
-            currentPay = nextPay;
-        }
-
-        return increments;
+    const toggleLevel = (lvl: number) => {
+        setSelectedLevels(prev => {
+            if (prev.includes(lvl)) {
+                if (prev.length === 1) return prev; // Keep at least 1 selected
+                setLimitWarning(false);
+                return prev.filter(item => item !== lvl);
+            }
+            if (prev.length >= 4) {
+                setLimitWarning(true);
+                return prev;
+            }
+            setLimitWarning(false);
+            return [...prev, lvl].sort((a, b) => a - b);
+        });
     };
 
-    const levelData = payMatrix[selectedLevel] || payMatrix[15];
-    const increments = useMemo(() => calculateIncrements(levelData.basePay), [levelData.basePay]);
+    const removeLevel = (lvl: number) => {
+        setSelectedLevels(prev => {
+            if (prev.length <= 1) return prev;
+            setLimitWarning(false);
+            return prev.filter(item => item !== lvl);
+        });
+    };
 
-    // Filter levels by search query (Level number, Grade Pay, or Base Pay)
+    const levelMatrixColumns = useMemo(() => {
+        return selectedLevels.map(lvl => {
+            const data = payMatrix[lvl] || payMatrix[15];
+            return {
+                lvl,
+                data,
+                increments: calculateIncrements(data.basePay)
+            };
+        });
+    }, [selectedLevels]);
+
     const filteredLevels = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
         if (!query) return Object.keys(payMatrix).map(Number);
@@ -77,17 +116,23 @@ export default function PayScalePage() {
         }).map(([lvl]) => Number(lvl));
     }, [searchQuery]);
 
-    // Highlight user's matching stage if they enter current basic pay
-    const highlightedStageIndex = useMemo(() => {
-        const val = parseFloat(currentPayInput);
-        if (!val || isNaN(val)) return -1;
-        return increments.findIndex(pay => pay === val);
-    }, [currentPayInput, increments]);
+    const parsedCurrentPay = parseFloat(currentPayInput);
+    const hasSearchPay = !isNaN(parsedCurrentPay) && parsedCurrentPay > 0;
+
+    const matchedStages = useMemo(() => {
+        if (!hasSearchPay) return [];
+        return levelMatrixColumns
+            .map(col => ({
+                lvl: col.lvl,
+                stageIndex: col.increments.findIndex(pay => pay === parsedCurrentPay)
+            }))
+            .filter(m => m.stageIndex >= 0);
+    }, [hasSearchPay, parsedCurrentPay, levelMatrixColumns]);
 
     return (
-        <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8 font-sans">
-            <div className="max-w-7xl mx-auto space-y-8 animate-in slide-in-from-bottom-4 duration-500">
-                
+        <div className="min-h-screen bg-slate-50/50 py-4 sm:py-6 px-3 sm:px-6 lg:px-8 font-sans">
+            <div className="max-w-7xl mx-auto space-y-5 animate-in slide-in-from-bottom-4 duration-500">
+
                 {/* Compact Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80">
                     <div className="flex items-center gap-2.5">
@@ -111,23 +156,56 @@ export default function PayScalePage() {
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-                    
-                    {/* Left Panel: Level Explorer */}
-                    <div className="xl:col-span-1 space-y-4">
+                <div className="grid grid-cols-1 xl:grid-cols-4 gap-5">
+
+                    {/* Left Panel: Multi-Select Level Explorer (Max 4) */}
+                    <div className="xl:col-span-1 space-y-3">
                         <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-base font-bold text-slate-800">Select Pay Level (स्तर)</h2>
-                                <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-                                    {filteredLevels.length} Levels
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-sm sm:text-base font-bold text-slate-800">
+                                    Select Pay Levels (Max 4)
+                                </h2>
+                                <span className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                                    {selectedLevels.length}/4 Selected
                                 </span>
                             </div>
-                            
+
+                            {limitWarning && (
+                                <div className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                                    Maximum 4 scales can be compared side-by-side. Tap a selected scale to remove it.
+                                </div>
+                            )}
+
+                            {/* Active Selected Chips */}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {selectedLevels.map((lvl, idx) => {
+                                    const theme = COLUMN_THEMES[idx % COLUMN_THEMES.length];
+                                    return (
+                                        <span
+                                            key={lvl}
+                                            className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border ${theme.badge}`}
+                                        >
+                                            S-{lvl}
+                                            {selectedLevels.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeLevel(lvl)}
+                                                    className="hover:opacity-75 cursor-pointer"
+                                                    aria-label={`Remove S-${lvl}`}
+                                                >
+                                                    <X size={12} />
+                                                </button>
+                                            )}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+
                             {/* Search Box */}
                             <div className="relative">
-                                <Search size={16} className="absolute left-3 top-3 text-slate-400" />
-                                <Input 
-                                    placeholder="Search GP e.g. 4200 or 56100"
+                                <Search size={15} className="absolute left-3 top-2.5 text-slate-400" />
+                                <Input
+                                    placeholder="Search S-15, GP 4200 or 56100"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     className="pl-9 bg-white border-slate-200 text-xs h-9 rounded-lg"
@@ -135,31 +213,31 @@ export default function PayScalePage() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2 max-h-[580px] overflow-y-auto pr-1 pb-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2 max-h-[300px] xl:max-h-[540px] overflow-y-auto pr-1 pb-2">
                             {filteredLevels.map((lvl) => {
                                 const data = payMatrix[lvl];
-                                const isActive = selectedLevel === lvl;
+                                const isActive = selectedLevels.includes(lvl);
                                 return (
-                                    <button 
+                                    <button
                                         key={lvl}
                                         type="button"
-                                        onClick={() => setSelectedLevel(lvl)}
-                                        className={`rounded-xl border transition-all duration-150 p-2.5 text-left flex flex-col justify-between h-20 cursor-pointer
-                                            ${isActive 
-                                                ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-500/25 scale-[1.02]' 
+                                        onClick={() => toggleLevel(lvl)}
+                                        className={`rounded-xl border transition-all duration-150 p-2.5 text-left flex flex-col justify-between h-18 cursor-pointer
+                                            ${isActive
+                                                ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                                                 : 'bg-white border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 text-slate-700'
                                             }
                                         `}
                                     >
-                                        <div className="flex justify-between items-center w-full">
-                                            <span className={`text-base font-black ${isActive ? 'text-white' : 'text-slate-900'}`}>
+                                        <div className="flex justify-between items-center w-full gap-1">
+                                            <span className={`text-sm font-black ${isActive ? 'text-white' : 'text-slate-900'}`}>
                                                 S-{lvl}
                                             </span>
-                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${isActive ? 'bg-blue-700 text-blue-100' : 'bg-slate-100 text-slate-600'}`}>
+                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded truncate ${isActive ? 'bg-blue-700 text-blue-100' : 'bg-slate-100 text-slate-600'}`}>
                                                 GP {data.gradePay}
                                             </span>
                                         </div>
-                                        <div className={`text-xs font-semibold ${isActive ? 'text-blue-100' : 'text-emerald-700'}`}>
+                                        <div className={`text-xs font-semibold tabular-nums ${isActive ? 'text-blue-100' : 'text-emerald-700'}`}>
                                             ₹ {data.basePay.toLocaleString('en-IN')}
                                         </div>
                                     </button>
@@ -168,130 +246,84 @@ export default function PayScalePage() {
                         </div>
                     </div>
 
-                    {/* Right Panel: Matrix Presentation & Stage Finder */}
-                    <div className="xl:col-span-3 space-y-6">
-                        
-                        {/* Summary Metrics Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <Card className="bg-white border-blue-100 shadow-sm rounded-2xl">
-                                <CardContent className="p-5">
-                                    <div className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">Pay Level & Cadre</div>
-                                    <div className="text-3xl font-black text-slate-800">Level S-{selectedLevel}</div>
-                                    <p className="text-xs text-slate-500 font-medium mt-1">{levelData.cadre}</p>
-                                </CardContent>
-                            </Card>
-                            <Card className="bg-white border-emerald-100 shadow-sm rounded-2xl">
-                                <CardContent className="p-5">
-                                    <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">Starting Basic Pay (प्रारंभिक)</div>
-                                    <div className="text-3xl font-black text-emerald-700">₹ {levelData.basePay.toLocaleString('en-IN')}</div>
-                                    <p className="text-xs text-emerald-600 font-medium mt-1">Stage 1 (Initial Entry)</p>
-                                </CardContent>
-                            </Card>
-                            <Card className="bg-white border-purple-100 shadow-sm rounded-2xl">
-                                <CardContent className="p-5">
-                                    <div className="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">6th CPC Grade Pay</div>
-                                    <div className="text-3xl font-black text-purple-700">₹ {levelData.gradePay}</div>
-                                    <p className="text-xs text-purple-500 font-medium mt-1">Correlated Grade Pay</p>
-                                </CardContent>
-                            </Card>
-                        </div>
+                    {/* Right Panel: Side-by-Side Comparison Matrix */}
+                    <div className="xl:col-span-3 space-y-4">
 
                         {/* Interactive Stage Finder */}
-                        <div className="p-4 bg-white border border-slate-200/80 rounded-2xl shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-                            <div className="space-y-0.5">
-                                <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                                    <CheckCircle2 size={16} className="text-emerald-600" />
-                                    Find Your Exact Pay Stage (माझा वेतन टप्पा शोधा)
-                                </h3>
-                                <p className="text-xs text-slate-500">
-                                    Enter your current basic pay to highlight your stage and see your next 5-year salary progression.
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2 w-full sm:w-auto">
-                                <Input 
+                        <div className="p-3.5 bg-white border border-slate-200/80 rounded-xl shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                            <h3 className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                                <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                                Find Your Pay Stage (वेतन टप्पा शोधा)
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Input
                                     type="number"
-                                    placeholder="e.g. 56100"
+                                    placeholder="Enter Basic Pay e.g. 41800"
                                     value={currentPayInput}
                                     onChange={(e) => setCurrentPayInput(e.target.value)}
-                                    className="w-full sm:w-44 bg-slate-50 border-slate-200 font-semibold text-sm"
+                                    className="w-full sm:w-48 bg-slate-50 border-slate-200 font-semibold text-xs sm:text-sm h-9"
                                 />
-                                {highlightedStageIndex >= 0 && (
-                                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg whitespace-nowrap">
-                                        Stage {highlightedStageIndex + 1}
+                                {matchedStages.map(m => (
+                                    <span key={m.lvl} className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
+                                        S-{m.lvl}: Stage {m.stageIndex + 1}
                                     </span>
-                                )}
+                                ))}
                             </div>
                         </div>
 
-                        {/* 40-Year Increment Projection Table */}
-                        <Card className="border-slate-200/80 shadow-sm rounded-2xl overflow-hidden flex flex-col bg-white">
-                            <CardHeader className="bg-slate-900 text-white p-4 flex flex-row items-center justify-between">
-                                <div>
-                                    <CardTitle className="text-base font-bold text-white">
-                                        Level S-{selectedLevel} • 40-Year Increment Progression (वेतनवाढ तक्ता)
-                                    </CardTitle>
-                                    <p className="text-xs text-slate-400 mt-0.5">Annual Increment @ 3% compound with nearest ₹100 rounding</p>
-                                </div>
-                                <div className="hidden sm:flex items-center gap-2 text-xs font-medium bg-slate-800 px-3 py-1.5 rounded-full text-slate-300">
-                                    <Info size={14} className="text-blue-400" />
-                                    <span>Formula: <code className="text-blue-300 font-mono">round((Pay × 1.03) / 100) × 100</code></span>
-                                </div>
+                        {/* Side-by-Side Comparison Table */}
+                        <Card className="border-slate-300 shadow-sm rounded-2xl overflow-hidden flex flex-col bg-white">
+                            <CardHeader className="bg-slate-900 text-white px-4 py-3 flex flex-row items-center justify-between">
+                                <CardTitle className="text-sm sm:text-base font-bold text-white">
+                                    Side-by-Side Pay Scale Comparison ({selectedLevels.map(l => `S-${l}`).join(' vs ')})
+                                </CardTitle>
                             </CardHeader>
-                            
-                            <div className="overflow-x-auto max-h-[550px] overflow-y-auto">
-                                <table className="w-full text-xs text-left border-collapse">
-                                    <thead className="text-[11px] text-slate-600 uppercase bg-slate-100 sticky top-0 z-10 border-b border-slate-200 shadow-2xs">
+
+                            <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+                                <table className="w-full text-xs sm:text-sm text-center border-collapse [&_th]:border [&_th]:border-slate-300 [&_td]:border [&_td]:border-slate-300">
+                                    <thead className="sticky top-0 z-20 bg-slate-100">
                                         <tr>
-                                            <th className="px-5 py-3 font-bold border-r border-slate-200 text-center">Stage</th>
-                                            <th className="px-5 py-3 font-bold border-r border-slate-200">Tenure / Service Milestone</th>
-                                            <th className="px-5 py-3 font-bold border-r border-slate-200 text-right">Basic Pay (₹)</th>
-                                            <th className="px-5 py-3 font-bold border-r border-slate-200 text-right">Annual Increment (₹)</th>
-                                            <th className="px-5 py-3 font-bold text-right text-blue-700">Rate</th>
+                                            <th className="px-2.5 py-2.5 font-extrabold text-slate-800 bg-slate-200 sticky left-0 z-30 w-14">
+                                                Stage
+                                            </th>
+                                            {levelMatrixColumns.map((col, idx) => {
+                                                const theme = COLUMN_THEMES[idx % COLUMN_THEMES.length];
+                                                return (
+                                                    <th key={col.lvl} className={`px-2.5 py-2 font-bold ${theme.header} min-w-[92px]`}>
+                                                        <div className="text-sm sm:text-base font-black leading-tight">S-{col.lvl}</div>
+                                                        <div className="text-[10px] font-semibold opacity-90 whitespace-nowrap">
+                                                            GP {col.data.gradePay}
+                                                        </div>
+                                                    </th>
+                                                );
+                                            })}
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 text-slate-700">
-                                        {increments.map((pay, index) => {
-                                            const isHighlighted = highlightedStageIndex === index;
-                                            return (
-                                                <tr 
-                                                    key={index} 
-                                                    className={`hover:bg-blue-50/40 transition-colors ${
-                                                        isHighlighted 
-                                                            ? 'bg-amber-100/70 font-bold ring-1 ring-amber-300' 
-                                                            : index % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'
-                                                    }`}
-                                                >
-                                                    <td className="px-5 py-2.5 font-bold text-slate-900 border-r border-slate-100 text-center">
-                                                        {index + 1}
-                                                    </td>
-                                                    <td className="px-5 py-2.5 text-slate-600 border-r border-slate-100 font-medium">
-                                                        {index === 0 ? (
-                                                            <span className="text-blue-700 font-bold">Initial Appointment (नियुक्ती वेतन)</span>
-                                                        ) : (
-                                                            `Year ${index} (वेतनवाढ ${index})`
-                                                        )}
-                                                        {isHighlighted && (
-                                                            <span className="ml-2 text-[10px] bg-amber-300 text-amber-900 font-black px-1.5 py-0.5 rounded">
-                                                                CURRENT STAGE
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                    <td className="px-5 py-2.5 font-bold text-emerald-700 border-r border-slate-100 text-right text-sm">
-                                                        ₹ {pay.toLocaleString('en-IN')}
-                                                    </td>
-                                                    <td className="px-5 py-2.5 text-slate-600 font-medium border-r border-slate-100 text-right">
-                                                        {index === 0 ? (
-                                                            <span className="text-slate-300">-</span>
-                                                        ) : (
-                                                            `+ ₹ ${(pay - increments[index - 1]).toLocaleString('en-IN')}`
-                                                        )}
-                                                    </td>
-                                                    <td className="px-5 py-2.5 text-right font-bold text-blue-600">
-                                                        {index === 0 ? <span className="text-slate-300">-</span> : '3.0%'}
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
+                                    <tbody className="text-slate-800">
+                                        {Array.from({ length: 41 }).map((_, stageIdx) => (
+                                            <tr key={stageIdx} className={stageIdx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}>
+                                                <td className="px-2.5 py-2 font-bold text-slate-900 bg-slate-100 sticky left-0 z-10 tabular-nums">
+                                                    {stageIdx + 1}
+                                                </td>
+                                                {levelMatrixColumns.map((col, colIdx) => {
+                                                    const pay = col.increments[stageIdx];
+                                                    const isHighlighted = hasSearchPay && pay === parsedCurrentPay;
+                                                    const theme = COLUMN_THEMES[colIdx % COLUMN_THEMES.length];
+                                                    return (
+                                                        <td
+                                                            key={`${col.lvl}-${stageIdx}`}
+                                                            className={`px-2.5 py-2 font-bold tabular-nums whitespace-nowrap ${
+                                                                isHighlighted
+                                                                    ? 'bg-amber-200 text-amber-950 ring-1 ring-inset ring-amber-500'
+                                                                    : theme.cell
+                                                            }`}
+                                                        >
+                                                            ₹{pay.toLocaleString('en-IN')}
+                                                        </td>
+                                                    );
+                                                })}
+                                            </tr>
+                                        ))}
                                     </tbody>
                                 </table>
                             </div>
