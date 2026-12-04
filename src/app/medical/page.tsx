@@ -390,52 +390,51 @@ export default function MedicalPage() {
         <div className="min-h-screen bg-gradient-to-b from-slate-50 to-blue-50/30 py-8 px-4 sm:px-6 lg:px-8 font-sans">
             <div className="max-w-6xl mx-auto space-y-8 animate-in slide-in-from-bottom-4 duration-500">
                 
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-gray-200">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-blue-900 tracking-tight flex items-center justify-center sm:justify-start gap-3">
-                        <FileImage size={28} className="text-blue-600 shrink-0" />
-                        <span>Medical Reimbursement Claim</span>
+                {/* Compact Header */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80">
+                    <h1 className="text-lg sm:text-xl font-extrabold text-blue-950 tracking-tight flex items-center gap-2">
+                        <FileImage size={20} className="text-blue-600 shrink-0" />
+                        <span>Medical Claim</span>
                     </h1>
 
                     <Button 
                         type="button" 
-                        variant="outline" 
+                        variant="outline"
+                        size="sm"
                         onClick={loadSampleData}
-                        className="border-blue-300 text-blue-700 hover:bg-blue-50 flex items-center gap-2 font-medium shadow-sm cursor-pointer"
+                        className="border-blue-300 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 flex items-center gap-1.5 font-semibold text-xs sm:text-sm h-9 px-3 rounded-lg cursor-pointer"
                     >
-                        <Sparkles size={16} className="text-amber-500" /> Load Sample Claim
+                        <Sparkles size={14} className="text-amber-500" /> Load Sample Claim
                     </Button>
                 </div>
 
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-4">
                     {/* Tab Navigation */}
-                    <div className="mb-6">
-                        <TabsList className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full h-auto bg-white p-1.5 shadow-sm border border-gray-200 rounded-xl">
-                            <TabsTrigger value="employee" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
-                                1. Patient
-                            </TabsTrigger>
-                            <TabsTrigger value="stay" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
-                                2. Room
-                            </TabsTrigger>
-                            <TabsTrigger value="receipts" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
-                                3. Meds & Path
-                            </TabsTrigger>
-                            <TabsTrigger value="formd" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
-                                4. Form D
-                            </TabsTrigger>
-                            <TabsTrigger value="summary" className="col-span-2 sm:col-span-1 w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white font-bold cursor-pointer">
-                                5. Summary & PDF
-                            </TabsTrigger>
-                        </TabsList>
-                    </div>
+                    <TabsList className="!grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 !w-full !h-auto bg-white p-1.5 shadow-sm border border-slate-200 rounded-xl">
+                        <TabsTrigger value="employee" className="!h-auto w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
+                            1. Patient
+                        </TabsTrigger>
+                        <TabsTrigger value="stay" className="!h-auto w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-teal-600 data-[state=active]:text-white font-semibold cursor-pointer">
+                            2. Room
+                        </TabsTrigger>
+                        <TabsTrigger value="receipts" className="!h-auto w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-purple-600 data-[state=active]:text-white font-semibold cursor-pointer">
+                            3. Meds & Path
+                        </TabsTrigger>
+                        <TabsTrigger value="formd" className="!h-auto w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-semibold cursor-pointer">
+                            4. Form D
+                        </TabsTrigger>
+                        <TabsTrigger value="summary" className="!h-auto col-span-2 sm:col-span-1 w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white font-bold cursor-pointer">
+                            5. Summary & PDF
+                        </TabsTrigger>
+                    </TabsList>
 
                     {/* Step 1: Employee, Patient & Family Members */}
                     <TabsContent value="employee" className="m-0 space-y-6">
                         {/* Section A: Employee Details */}
-                        <Card className="shadow-md border-blue-100">
-                            <CardHeader className="bg-blue-50/70 border-b border-blue-100 py-4">
-                                <CardTitle className="text-blue-900 flex items-center gap-2 text-base font-bold">
-                                    <User size={18} className="text-blue-600" /> 
+                        <Card className="shadow-md border-2 border-blue-200 overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3.5 px-4">
+                                <CardTitle className="text-white flex items-center gap-2 text-sm sm:text-base font-bold">
+                                    <User size={18} className="shrink-0" /> 
                                     I. Employee Details (कर्मचाऱ्याचे नाव व तपशील)
                                 </CardTitle>
                             </CardHeader>
@@ -449,7 +448,7 @@ export default function MedicalPage() {
                                         name="emp_name_marathi" 
                                         value={formData.emp_name_marathi || ''} 
                                         onChange={(e) => handleEmployeeFieldChange('emp_name_marathi', e.target.value)} 
-                                        placeholder="कर्मचाऱ्याचे नाव प्रविष्ट करा (उदा: श्री. संतोष बनसोडे)" 
+                                        placeholder="कर्मचाऱ्याचे नाव प्रविष्ट करा (उदा: श्री. राजेश देशमुख)" 
                                         className="bg-white border-blue-300 focus:border-blue-500 font-medium" 
                                     />
                                 </div>
@@ -463,7 +462,7 @@ export default function MedicalPage() {
                                         name="emp_name_english" 
                                         value={formData.emp_name_english || ''} 
                                         onChange={(e) => handleEmployeeFieldChange('emp_name_english', e.target.value)} 
-                                        placeholder="Enter Employee Name (Ex: Shri Santosh Bansode)" 
+                                        placeholder="Enter Employee Name (Ex: Shri Rajesh V. Deshmukh)" 
                                         className="bg-white border-blue-300 focus:border-blue-500 font-medium" 
                                         required 
                                     />
@@ -516,17 +515,17 @@ export default function MedicalPage() {
                                     <Label className="text-slate-700 font-semibold text-xs text-blue-900">
                                         कार्यालयाचे नाव (मराठी) *
                                     </Label>
-                                    <Input name="office_name_marathi" value={formData.office_name_marathi} onChange={handleInputChange} placeholder="उदा: कोषागार कार्यालय लातूर" className="bg-white border-blue-200" />
+                                    <Input name="office_name_marathi" value={formData.office_name_marathi} onChange={handleInputChange} placeholder="उदा: जिल्हाधिकारी कार्यालय, पुणे" className="bg-white border-blue-200" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs">Office Name (English)</Label>
-                                    <Input name="office_name_english" value={formData.office_name_english || ''} onChange={handleInputChange} placeholder="Ex: Treasury Office, Latur" className="bg-white" />
+                                    <Input name="office_name_english" value={formData.office_name_english || ''} onChange={handleInputChange} placeholder="Ex: Collectorate Office, Pune" className="bg-white" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs text-blue-900">
                                         कामाचे ठिकाण (मराठी)
                                     </Label>
-                                    <Input name="work_place_marathi" value={formData.work_place_marathi || ''} onChange={handleInputChange} placeholder="उदा: लातूर" className="bg-white border-blue-200" />
+                                    <Input name="work_place_marathi" value={formData.work_place_marathi || ''} onChange={handleInputChange} placeholder="उदा: पुणे" className="bg-white border-blue-200" />
                                 </div>
 
                                 {/* Dates and Addresses */}
@@ -540,33 +539,33 @@ export default function MedicalPage() {
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs">Certificate Place (स्थळ)</Label>
-                                    <Input name="cert_place" value={formData.cert_place || ''} onChange={handleInputChange} placeholder="उदा: लातूर" className="bg-white" />
+                                    <Input name="cert_place" value={formData.cert_place || ''} onChange={handleInputChange} placeholder="उदा: पुणे" className="bg-white" />
                                 </div>
 
                                 <div className="space-y-1.5 lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <Label className="text-slate-700 font-semibold text-xs text-blue-900">राहण्याचा पत्ता (मराठी)</Label>
-                                        <Input name="res_address_marathi" value={formData.res_address_marathi || ''} onChange={handleInputChange} placeholder="उदा: प्लॉट क्र. १५, शिवाजी नगर, लातूर" className="bg-white border-blue-200" />
+                                        <Input name="res_address_marathi" value={formData.res_address_marathi || ''} onChange={handleInputChange} placeholder="उदा: प्लॉट क्र. २४, कोथरूड, पुणे" className="bg-white border-blue-200" />
                                     </div>
                                     <div>
                                         <Label className="text-slate-700 font-semibold text-xs">Residential Address (English)</Label>
-                                        <Input name="res_address_english" value={formData.res_address_english} onChange={handleInputChange} placeholder="Ex: Plot 15, Shivaji Nagar, Latur" className="bg-white" />
+                                        <Input name="res_address_english" value={formData.res_address_english} onChange={handleInputChange} placeholder="Ex: Plot 24, Kothrud, Pune" className="bg-white" />
                                     </div>
                                 </div>
                             </CardContent>
                         </Card>
 
                         {/* Section B: Patient & Hospital Details */}
-                        <Card className="shadow-md border-indigo-100">
-                            <CardHeader className="bg-indigo-50/70 border-b border-indigo-100 py-4">
-                                <CardTitle className="text-indigo-900 flex items-center justify-between text-base font-bold">
+                        <Card className="shadow-md border-2 border-indigo-200 overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3.5 px-4">
+                                <CardTitle className="text-white flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold">
                                     <span className="flex items-center gap-2">
-                                        <Stethoscope size={18} className="text-indigo-600" />
-                                        II. Patient & Hospitalization Details (रुग्ण व रुग्णालयाचा तपशील)
+                                        <Stethoscope size={18} className="shrink-0" />
+                                        II. Patient & Hospitalization Details
                                     </span>
                                     {hospitalizationDays !== null && hospitalizationDays > 0 && (
-                                        <span className="text-xs bg-indigo-100 text-indigo-800 font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
-                                            <Clock size={13} /> Stay: {hospitalizationDays} Days
+                                        <span className="text-xs bg-white/20 text-white font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                            <Clock size={12} /> Stay: {hospitalizationDays} Days
                                         </span>
                                     )}
                                 </CardTitle>
@@ -576,11 +575,11 @@ export default function MedicalPage() {
                                     <Label className="text-slate-700 font-semibold text-xs text-indigo-900">रुग्णाचे नाव (मराठी) *</Label>
                                     <Input name="patient_name_marathi" value={formData.patient_name_marathi || formData.patient_name || ''} onChange={(e) => {
                                         setFormData(prev => ({ ...prev, patient_name_marathi: e.target.value, patient_name: e.target.value }));
-                                    }} placeholder="उदा: संतोष बनसोडे" className="bg-white border-indigo-200" />
+                                    }} placeholder="उदा: राजेश वि. देशमुख" className="bg-white border-indigo-200" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs">Patient Name (English) *</Label>
-                                    <Input name="patient_name_english" value={formData.patient_name_english} onChange={handleInputChange} placeholder="Ex: Santosh Bansode" className="bg-white" />
+                                    <Input name="patient_name_english" value={formData.patient_name_english} onChange={handleInputChange} placeholder="Ex: Rajesh V. Deshmukh" className="bg-white" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs">Relationship with Employee (नाते)</Label>
@@ -607,7 +606,7 @@ export default function MedicalPage() {
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs">Place of Illness (आजाराचे ठिकाण)</Label>
-                                    <Input name="place_of_illness" value={formData.place_of_illness} onChange={handleInputChange} placeholder="Ex: Latur" className="bg-white" />
+                                    <Input name="place_of_illness" value={formData.place_of_illness} onChange={handleInputChange} placeholder="Ex: Pune" className="bg-white" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs">Treating Doctor (उपचार करणारे डॉक्टर)</Label>
@@ -616,11 +615,11 @@ export default function MedicalPage() {
 
                                 <div className="space-y-1.5 lg:col-span-2">
                                     <Label className="text-slate-700 font-semibold text-xs">Hospital Name & Address (रुग्णालयाचे नाव व पत्ता)</Label>
-                                    <Input name="hospital_name_english" value={formData.hospital_name_english} onChange={handleInputChange} placeholder="Ex: Patil Multispeciality Hospital, Latur" className="bg-white" />
+                                    <Input name="hospital_name_english" value={formData.hospital_name_english} onChange={handleInputChange} placeholder="Ex: Sahyadri Speciality Hospital, Pune" className="bg-white" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-slate-700 font-semibold text-xs text-indigo-900">रुग्णालयाचे नाव (मराठी)</Label>
-                                    <Input name="hospital_name_marathi" value={formData.hospital_name_marathi || ''} onChange={handleInputChange} placeholder="उदा: पाटील हॉस्पिटल, लातूर" className="bg-white border-indigo-200" />
+                                    <Input name="hospital_name_marathi" value={formData.hospital_name_marathi || ''} onChange={handleInputChange} placeholder="उदा: सह्याद्री हॉस्पिटल, पुणे" className="bg-white border-indigo-200" />
                                 </div>
 
                                 <div className="space-y-1.5">
@@ -635,14 +634,14 @@ export default function MedicalPage() {
                         </Card>
 
                         {/* Section C: Dependent Family Members */}
-                        <Card className="shadow-md border-emerald-100">
-                            <CardHeader className="bg-emerald-50/70 border-b border-emerald-100 py-4">
-                                <CardTitle className="text-emerald-900 flex items-center justify-between text-base font-bold">
+                        <Card className="shadow-md border-2 border-emerald-200 overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-3.5 px-4">
+                                <CardTitle className="text-white flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold">
                                     <span className="flex items-center gap-2">
-                                        <Users size={18} className="text-emerald-600" />
-                                        III. Dependent Family Members Declaration (अवलंबून असलेले कुटुंब सदस्य)
+                                        <Users size={18} className="shrink-0" />
+                                        III. Dependent Family Members
                                     </span>
-                                    <span className="text-xs text-emerald-700 font-normal">Form-C Mandated Details</span>
+                                    <span className="text-[11px] bg-white/20 text-white px-2.5 py-0.5 rounded-full font-semibold">Form-C Details</span>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="pt-4 space-y-3">
@@ -704,29 +703,32 @@ export default function MedicalPage() {
 
                     {/* Step 2: Stay Rates - Automatic Real-Time Calculation */}
                     <TabsContent value="stay" className="m-0 space-y-6">
-                        <Card className="shadow-lg border-blue-50">
-                            <CardHeader className="bg-blue-50/70 border-b border-blue-100">
-                                <CardTitle className="text-blue-900 flex items-center justify-between text-lg">
-                                    <span className="flex items-center gap-2">
-                                        <HeartPulse size={20} className="text-rose-500" /> 
-                                        Hospital Room Rent & Bed Charges (रुग्णालय निवास खर्च)
+                        <Card className="shadow-lg border-2 border-teal-200 overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white py-3.5 px-4">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <CardTitle className="text-white flex items-center gap-2 text-sm sm:text-base font-bold">
+                                        <HeartPulse size={18} className="shrink-0" /> 
+                                        Hospital Room Rent & Bed Charges
+                                    </CardTitle>
+                                    <span className="text-[11px] font-semibold bg-white/20 text-white px-2.5 py-1 rounded-full self-start sm:self-auto">
+                                        Days × Rate = Total Claimed
                                     </span>
-                                    <span className="text-xs font-semibold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">
-                                        ⚡ Real-Time Auto-Calculation: Days × Rate = Total Claimed
-                                    </span>
-                                </CardTitle>
+                                </div>
                             </CardHeader>
-                            <CardContent className="pt-6 space-y-4">
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm text-left">
+                            <CardContent className="pt-4 space-y-3">
+                                <div className="sm:hidden text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-3 py-1.5 text-center">
+                                    ← Slide table left / right to view Rate, Total & Admissible →
+                                </div>
+                                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                                    <table className="w-full min-w-[640px] text-xs sm:text-sm text-left border-collapse [&_th]:border-b [&_th]:border-slate-200 [&_td]:border-b [&_td]:border-slate-100">
                                         <thead className="bg-slate-100 text-slate-700">
                                             <tr>
-                                                <th className="px-4 py-3">Ward Category</th>
-                                                <th className="px-4 py-3">Admissible Limit</th>
-                                                <th className="px-4 py-3">Days Admitted</th>
-                                                <th className="px-4 py-3">Daily Rate (₹)</th>
-                                                <th className="px-4 py-3">Total Claimed (₹)</th>
-                                                <th className="px-4 py-3 text-right">Admissible (₹)</th>
+                                                <th className="px-3 py-2.5 sticky left-0 z-10 bg-slate-100 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">Ward Category</th>
+                                                <th className="px-3 py-2.5 whitespace-nowrap">Limit</th>
+                                                <th className="px-3 py-2.5 whitespace-nowrap">Days</th>
+                                                <th className="px-3 py-2.5 whitespace-nowrap">Daily Rate (₹)</th>
+                                                <th className="px-3 py-2.5 whitespace-nowrap">Total Claimed (₹)</th>
+                                                <th className="px-3 py-2.5 text-right whitespace-nowrap">Admissible (₹)</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
@@ -748,37 +750,37 @@ export default function MedicalPage() {
                                                 const admVal = totalVal * ward.factor;
 
                                                 return (
-                                                    <tr key={ward.prefix} className="hover:bg-slate-50/80">
-                                                        <td className="px-4 py-3 font-semibold text-slate-800">{ward.label}</td>
-                                                        <td className="px-4 py-3 text-slate-500 font-medium">{ward.limit}</td>
-                                                        <td className="px-4 py-3">
+                                                    <tr key={ward.prefix} className="hover:bg-slate-50/80 bg-white">
+                                                        <td className="px-3 py-2.5 font-semibold text-slate-800 sticky left-0 z-10 bg-white shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)] whitespace-nowrap">{ward.label}</td>
+                                                        <td className="px-3 py-2.5 text-slate-500 font-medium whitespace-nowrap">{ward.limit}</td>
+                                                        <td className="px-3 py-2.5">
                                                             <Input 
                                                                 type="number" 
                                                                 value={formData[`${ward.prefix}_days` as keyof MedicalFormData] as string} 
                                                                 onChange={(e) => handleRoomChange(ward.prefix, 'days', e.target.value)} 
                                                                 placeholder="0"
-                                                                className="w-24 bg-white" 
+                                                                className="w-20 bg-white h-9" 
                                                             />
                                                         </td>
-                                                        <td className="px-4 py-3">
+                                                        <td className="px-3 py-2.5">
                                                             <Input 
                                                                 type="number" 
                                                                 value={formData[`${ward.prefix}_rates` as keyof MedicalFormData] as string} 
                                                                 onChange={(e) => handleRoomChange(ward.prefix, 'rates', e.target.value)} 
                                                                 placeholder="0"
-                                                                className="w-28 bg-white" 
+                                                                className="w-24 bg-white h-9" 
                                                             />
                                                         </td>
-                                                        <td className="px-4 py-3">
+                                                        <td className="px-3 py-2.5">
                                                             <Input 
                                                                 type="number" 
                                                                 value={totalVal > 0 ? totalVal : (formData[`${ward.prefix}_total` as keyof MedicalFormData] as string)} 
                                                                 onChange={(e) => handleRoomChange(ward.prefix, 'total', e.target.value)} 
                                                                 placeholder="0"
-                                                                className="w-32 bg-slate-50 font-bold text-blue-900" 
+                                                                className="w-28 bg-slate-50 font-bold text-blue-900 h-9" 
                                                             />
                                                         </td>
-                                                        <td className="px-4 py-3 text-right font-semibold text-emerald-700">
+                                                        <td className="px-3 py-2.5 text-right font-semibold text-emerald-700 whitespace-nowrap tabular-nums">
                                                             ₹ {admVal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                                                         </td>
                                                     </tr>
@@ -811,19 +813,19 @@ export default function MedicalPage() {
                     <TabsContent value="receipts" className="m-0 space-y-6">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             {/* Pathology */}
-                            <Card className="shadow-md border-purple-100 flex flex-col justify-between">
+                            <Card className="shadow-md border-2 border-purple-200 overflow-hidden flex flex-col justify-between">
                                 <div>
-                                    <CardHeader className="bg-purple-50/80 border-b border-purple-100 py-3.5 px-5">
-                                        <CardTitle className="text-purple-900 text-base font-bold flex items-center justify-between">
+                                    <CardHeader className="bg-gradient-to-r from-purple-600 to-violet-600 text-white py-3.5 px-4">
+                                        <CardTitle className="text-white text-sm sm:text-base font-bold flex flex-wrap items-center justify-between gap-2">
                                             <span className="flex items-center gap-2">
-                                                <Receipt size={18} className="text-purple-600" />
-                                                Pathology & Lab Tests (प्रयोगशाळा तपासण्या)
+                                                <Receipt size={18} className="shrink-0" />
+                                                Pathology & Lab Tests
                                             </span>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs bg-purple-200 text-purple-900 px-2.5 py-0.5 rounded-full font-bold">
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="text-[11px] bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">
                                                     90% Adm
                                                 </span>
-                                                <span className="text-xs bg-purple-100 text-purple-700 px-2.5 py-0.5 rounded-full font-semibold">
+                                                <span className="text-[11px] bg-white/20 text-white px-2 py-0.5 rounded-full font-semibold">
                                                     {formData.pathology_receipts?.length || 0} Bills
                                                 </span>
                                             </div>
@@ -940,19 +942,19 @@ export default function MedicalPage() {
                             </Card>
 
                             {/* Medicines */}
-                            <Card className="shadow-md border-emerald-100 flex flex-col justify-between">
+                            <Card className="shadow-md border-2 border-emerald-200 overflow-hidden flex flex-col justify-between">
                                 <div>
-                                    <CardHeader className="bg-emerald-50/80 border-b border-emerald-100 py-3.5 px-5">
-                                        <CardTitle className="text-emerald-900 text-base font-bold flex items-center justify-between">
+                                    <CardHeader className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-3.5 px-4">
+                                        <CardTitle className="text-white text-sm sm:text-base font-bold flex flex-wrap items-center justify-between gap-2">
                                             <span className="flex items-center gap-2">
-                                                <Receipt size={18} className="text-emerald-600" />
-                                                Medicine & Pharmacy (औषध देयके)
+                                                <Receipt size={18} className="shrink-0" />
+                                                Medicine & Pharmacy
                                             </span>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs bg-emerald-200 text-emerald-900 px-2.5 py-0.5 rounded-full font-bold">
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="text-[11px] bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">
                                                     90% Adm
                                                 </span>
-                                                <span className="text-xs bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full font-semibold">
+                                                <span className="text-[11px] bg-white/20 text-white px-2 py-0.5 rounded-full font-semibold">
                                                     {formData.medicine_receipts?.length || 0} Bills
                                                 </span>
                                             </div>
@@ -1082,14 +1084,14 @@ export default function MedicalPage() {
                     {/* Step 4: Form D (Procedural) Categorized & Perfectly Placed */}
                     <TabsContent value="formd" className="m-0 space-y-6">
                         {/* Group 1: Surgical & OT */}
-                        <Card className="shadow-md border-blue-100">
-                            <CardHeader className="bg-blue-50/70 border-b border-blue-100 py-3.5">
-                                <CardTitle className="text-blue-900 flex items-center justify-between text-base font-bold">
+                        <Card className="shadow-md border-2 border-blue-200 overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3.5 px-4">
+                                <CardTitle className="text-white flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold">
                                     <span className="flex items-center gap-2">
-                                        <Activity size={18} className="text-blue-600" />
-                                        1. Surgical & Operation Theatre Charges (शस्त्रक्रिया व ओटी खर्च)
+                                        <Activity size={18} className="shrink-0" />
+                                        1. Surgical & OT Charges
                                     </span>
-                                    <span className="text-xs bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-bold">90% Adm</span>
+                                    <span className="text-[11px] bg-white/20 text-white px-2.5 py-0.5 rounded-full font-bold">90% Adm</span>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="pt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1102,14 +1104,14 @@ export default function MedicalPage() {
                         </Card>
 
                         {/* Group 2: Hospital Care & Doctor Visits */}
-                        <Card className="shadow-md border-indigo-100">
-                            <CardHeader className="bg-indigo-50/70 border-b border-indigo-100 py-3.5">
-                                <CardTitle className="text-indigo-900 flex items-center justify-between text-base font-bold">
+                        <Card className="shadow-md border-2 border-indigo-200 overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3.5 px-4">
+                                <CardTitle className="text-white flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold">
                                     <span className="flex items-center gap-2">
-                                        <Stethoscope size={18} className="text-indigo-600" />
-                                        2. Hospital Care & Professional Visits (रुग्णालय देखभाल व तपासणी)
+                                        <Stethoscope size={18} className="shrink-0" />
+                                        2. Hospital Care & Visits
                                     </span>
-                                    <span className="text-xs bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full font-bold">90% Adm</span>
+                                    <span className="text-[11px] bg-white/20 text-white px-2.5 py-0.5 rounded-full font-bold">90% Adm</span>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="pt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1122,14 +1124,14 @@ export default function MedicalPage() {
                         </Card>
 
                         {/* Group 3: Diagnostics & Ancillary */}
-                        <Card className="shadow-md border-emerald-100">
-                            <CardHeader className="bg-emerald-50/70 border-b border-emerald-100 py-3.5">
-                                <CardTitle className="text-emerald-900 flex items-center justify-between text-base font-bold">
+                        <Card className="shadow-md border-2 border-emerald-200 overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-3.5 px-4">
+                                <CardTitle className="text-white flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold">
                                     <span className="flex items-center gap-2">
-                                        <HeartPulse size={18} className="text-emerald-600" />
-                                        3. Diagnostics & Ancillary Services (निदान व पूरक सेवा खर्च)
+                                        <HeartPulse size={18} className="shrink-0" />
+                                        3. Diagnostics & Ancillary
                                     </span>
-                                    <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">90% Adm</span>
+                                    <span className="text-[11px] bg-white/20 text-white px-2.5 py-0.5 rounded-full font-bold">90% Adm</span>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="pt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
