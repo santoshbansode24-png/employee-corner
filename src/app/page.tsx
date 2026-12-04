@@ -10,7 +10,8 @@ import {
     Coins,
     Building,
     HeartPulse,
-    PiggyBank
+    PiggyBank,
+    Sparkles
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -22,6 +23,7 @@ interface ToolItem {
     iconBg: string;
     cardBg: string;
     badgeStyle: string;
+    glow: string;
 }
 
 const ALL_TOOLS: ToolItem[] = [
@@ -30,81 +32,110 @@ const ALL_TOOLS: ToolItem[] = [
         path: "/payslip",
         icon: Calculator,
         badge: "Salary",
-        iconBg: "bg-gradient-to-br from-blue-500 to-indigo-600",
-        cardBg: "bg-gradient-to-br from-blue-50 via-blue-100/70 to-indigo-100/80 border-blue-200/90 hover:border-blue-400",
-        badgeStyle: "bg-white/90 text-blue-700 border-blue-200"
+        iconBg: "bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 shadow-blue-500/40",
+        cardBg: "bg-gradient-to-br from-blue-100/90 via-sky-50 to-indigo-100/90 border-blue-200/90",
+        badgeStyle: "bg-white/85 text-blue-700 border-blue-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(59,130,246,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(59,130,246,0.4)]"
     },
     {
         name: "Arrears Statement",
         path: "/arrears",
         icon: FileText,
         badge: "7th CPC",
-        iconBg: "bg-gradient-to-br from-emerald-500 to-teal-600",
-        cardBg: "bg-gradient-to-br from-emerald-50 via-emerald-100/70 to-teal-100/80 border-emerald-200/90 hover:border-emerald-400",
-        badgeStyle: "bg-white/90 text-emerald-700 border-emerald-200"
+        iconBg: "bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 shadow-emerald-500/40",
+        cardBg: "bg-gradient-to-br from-emerald-100/90 via-teal-50 to-green-100/90 border-emerald-200/90",
+        badgeStyle: "bg-white/85 text-emerald-700 border-emerald-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(16,185,129,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(16,185,129,0.4)]"
     },
     {
         name: "Pension Calculator",
         path: "/pension",
         icon: Landmark,
         badge: "Retirement",
-        iconBg: "bg-gradient-to-br from-violet-500 to-purple-600",
-        cardBg: "bg-gradient-to-br from-violet-50 via-purple-100/70 to-indigo-100/80 border-violet-200/90 hover:border-violet-400",
-        badgeStyle: "bg-white/90 text-violet-700 border-violet-200"
+        iconBg: "bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-600 shadow-violet-500/40",
+        cardBg: "bg-gradient-to-br from-violet-100/90 via-purple-50 to-indigo-100/90 border-violet-200/90",
+        badgeStyle: "bg-white/85 text-violet-700 border-violet-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(139,92,246,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(139,92,246,0.4)]"
     },
     {
         name: "Medical Bill",
         path: "/medical",
         icon: HeartPulse,
         badge: "Claims",
-        iconBg: "bg-gradient-to-br from-rose-500 to-pink-600",
-        cardBg: "bg-gradient-to-br from-rose-50 via-pink-100/70 to-rose-100/80 border-rose-200/90 hover:border-rose-400",
-        badgeStyle: "bg-white/90 text-rose-700 border-rose-200"
+        iconBg: "bg-gradient-to-br from-rose-500 via-pink-500 to-rose-600 shadow-rose-500/40",
+        cardBg: "bg-gradient-to-br from-rose-100/90 via-pink-50 to-rose-100/90 border-rose-200/90",
+        badgeStyle: "bg-white/85 text-rose-700 border-rose-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(244,63,94,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(244,63,94,0.4)]"
     },
     {
         name: "Pay Scale Viewer",
         path: "/payscale",
         icon: TrendingUp,
         badge: "Matrix",
-        iconBg: "bg-gradient-to-br from-amber-500 to-orange-600",
-        cardBg: "bg-gradient-to-br from-amber-50 via-orange-100/70 to-amber-100/80 border-amber-200/90 hover:border-amber-400",
-        badgeStyle: "bg-white/90 text-amber-700 border-amber-200"
+        iconBg: "bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 shadow-amber-500/40",
+        cardBg: "bg-gradient-to-br from-amber-100/90 via-orange-50 to-yellow-100/90 border-amber-200/90",
+        badgeStyle: "bg-white/85 text-amber-700 border-amber-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(245,158,11,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(245,158,11,0.4)]"
     },
     {
         name: "SIP Calculator",
         path: "/financial/sip",
         icon: Coins,
         badge: "Invest",
-        iconBg: "bg-gradient-to-br from-cyan-500 to-sky-600",
-        cardBg: "bg-gradient-to-br from-cyan-50 via-sky-100/70 to-blue-100/80 border-cyan-200/90 hover:border-cyan-400",
-        badgeStyle: "bg-white/90 text-cyan-700 border-cyan-200"
+        iconBg: "bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600 shadow-cyan-500/40",
+        cardBg: "bg-gradient-to-br from-cyan-100/90 via-sky-50 to-blue-100/90 border-cyan-200/90",
+        badgeStyle: "bg-white/85 text-cyan-700 border-cyan-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(6,182,212,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(6,182,212,0.4)]"
     },
     {
         name: "Fixed Deposit",
         path: "/financial/fd",
         icon: PiggyBank,
         badge: "Savings",
-        iconBg: "bg-gradient-to-br from-teal-500 to-green-600",
-        cardBg: "bg-gradient-to-br from-teal-50 via-emerald-100/70 to-green-100/80 border-teal-200/90 hover:border-teal-400",
-        badgeStyle: "bg-white/90 text-teal-700 border-teal-200"
+        iconBg: "bg-gradient-to-br from-teal-500 via-emerald-500 to-green-600 shadow-teal-500/40",
+        cardBg: "bg-gradient-to-br from-teal-100/90 via-emerald-50 to-green-100/90 border-teal-200/90",
+        badgeStyle: "bg-white/85 text-teal-700 border-teal-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(20,184,166,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(20,184,166,0.4)]"
     },
     {
         name: "Loan EMI",
         path: "/financial/loan",
         icon: Building,
         badge: "Loans",
-        iconBg: "bg-gradient-to-br from-fuchsia-500 to-purple-600",
-        cardBg: "bg-gradient-to-br from-fuchsia-50 via-purple-100/70 to-pink-100/80 border-fuchsia-200/90 hover:border-fuchsia-400",
-        badgeStyle: "bg-white/90 text-fuchsia-700 border-fuchsia-200"
+        iconBg: "bg-gradient-to-br from-fuchsia-500 via-purple-500 to-pink-600 shadow-fuchsia-500/40",
+        cardBg: "bg-gradient-to-br from-fuchsia-100/90 via-pink-50 to-purple-100/90 border-fuchsia-200/90",
+        badgeStyle: "bg-white/85 text-fuchsia-700 border-fuchsia-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(217,70,239,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(217,70,239,0.4)]"
     }
 ];
 
 export default function Dashboard() {
     return (
-        <div className="min-h-screen bg-slate-50 font-sans relative pb-12">
-            <div className="p-3.5 sm:p-6 lg:p-8">
-                <div className="w-full max-w-[1400px] mx-auto animate-in slide-in-from-bottom-4 duration-500 fade-in">
-                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="min-h-screen bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-50 font-sans relative">
+            <div className="px-3.5 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-8 lg:px-8">
+                <div className="w-full max-w-[1400px] mx-auto space-y-4 sm:space-y-5 animate-in slide-in-from-bottom-4 duration-500 fade-in">
+
+                    {/* Glossy Compact Brand Header */}
+                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 px-4 py-3 sm:px-6 sm:py-3.5 shadow-[0_10px_25px_-8px_rgba(37,99,235,0.45)] border border-white/25">
+                        {/* Glossy top sheen */}
+                        <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent pointer-events-none" />
+                        <div className="relative z-10 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 sm:gap-3">
+                                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/20 backdrop-blur-md border border-white/35 flex items-center justify-center text-white shadow-inner shrink-0">
+                                    <Sparkles size={18} strokeWidth={2.2} />
+                                </div>
+                                <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
+                                    Employee Corner
+                                </h1>
+                            </div>
+                            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/20 text-white border border-white/30 backdrop-blur-md shrink-0">
+                                2.0
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Glossy Colorful Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                         {ALL_TOOLS.map((tool) => {
                             const IconComponent = tool.icon;
                             return (
@@ -114,23 +145,26 @@ export default function Dashboard() {
                                     className="group block h-full cursor-pointer"
                                 >
                                     <Card
-                                        className={`h-full border ${tool.cardBg} shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 rounded-2xl overflow-hidden`}
+                                        className={`h-full border ${tool.cardBg} ${tool.glow} transition-all duration-200 hover:-translate-y-0.5 rounded-2xl overflow-hidden relative`}
                                     >
-                                        <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full gap-4">
+                                        {/* Glossy glass highlight */}
+                                        <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/65 via-white/20 to-transparent pointer-events-none" />
+                                        <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full gap-3.5 sm:gap-4 relative z-10">
                                             <div className="flex items-start justify-between gap-2">
                                                 <div
-                                                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${tool.iconBg} text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200 shrink-0`}
+                                                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl ${tool.iconBg} shadow-md text-white flex items-center justify-center ring-1 ring-white/40 group-hover:scale-105 transition-transform duration-200 shrink-0 relative overflow-hidden`}
                                                 >
-                                                    <IconComponent size={22} strokeWidth={2} />
+                                                    <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 to-transparent pointer-events-none" />
+                                                    <IconComponent size={20} strokeWidth={2.1} className="relative z-10" />
                                                 </div>
                                                 <span
-                                                    className={`text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ${tool.badgeStyle} shrink-0`}
+                                                    className={`text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border backdrop-blur-xs shadow-2xs ${tool.badgeStyle} shrink-0`}
                                                 >
                                                     {tool.badge}
                                                 </span>
                                             </div>
 
-                                            <h3 className="font-extrabold text-sm sm:text-lg text-slate-800 leading-snug tracking-tight">
+                                            <h3 className="font-extrabold text-sm sm:text-base text-slate-800 leading-snug tracking-tight">
                                                 {tool.name}
                                             </h3>
                                         </CardContent>
@@ -139,6 +173,7 @@ export default function Dashboard() {
                             );
                         })}
                     </div>
+
                 </div>
             </div>
         </div>
