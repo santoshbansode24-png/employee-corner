@@ -200,29 +200,25 @@ export default function ArrearsPage() {
         <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-10 font-sans relative">
             <div className="w-full max-w-[1600px] mx-auto space-y-8 animate-in slide-in-from-bottom-4 duration-700 fade-in relative z-10">
                 
-                {/* Header Banner */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
-                    <div className="space-y-1 text-center sm:text-left">
-                        <div className="flex items-center justify-center sm:justify-start gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                                <Landmark size={24} />
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
-                                Arrears Statement Calculator
-                            </h1>
+                {/* Compact Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <Landmark size={18} />
                         </div>
-                        <p className="text-sm text-slate-500 font-medium">
-                            वेतन थकबाकी विवरणपत्र • Fully automated 7th Pay Commission calculations with instant PDF generation
-                        </p>
+                        <h1 className="text-lg sm:text-xl font-extrabold text-slate-800 tracking-tight">
+                            Arrears Statement Calculator
+                        </h1>
                     </div>
 
                     <Button
                         type="button"
                         onClick={loadSampleData}
                         variant="outline"
-                        className="flex items-center gap-2 border-blue-200 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 font-semibold rounded-xl text-sm h-11 px-4 cursor-pointer"
+                        size="sm"
+                        className="flex items-center gap-1.5 border-blue-200 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
                     >
-                        <Sparkles size={16} className="text-blue-600" />
+                        <Sparkles size={14} className="text-blue-600" />
                         Load Sample Scenario
                     </Button>
                 </div>

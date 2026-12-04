@@ -38,7 +38,7 @@ export default function RootLayout({
       >
         <CapacitorBridge />
         <AppSidebar>
-            <div className="pb-20 md:pb-0">
+            <div className="pt-safe pb-20 md:pb-0">
               {children}
             </div>
         </AppSidebar>

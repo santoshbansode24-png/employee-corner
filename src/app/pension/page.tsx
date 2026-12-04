@@ -122,29 +122,25 @@ export default function PensionPage() {
         <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8 font-sans">
             <div className="max-w-6xl mx-auto space-y-8 animate-in slide-in-from-bottom-4 duration-500">
                 
-                {/* Header Banner */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
-                    <div className="space-y-1 text-center sm:text-left">
-                        <div className="flex items-center justify-center sm:justify-start gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                                <Landmark size={24} />
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
-                                Pension & Retirement Benefits Calculator
-                            </h1>
+                {/* Compact Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <Landmark size={18} />
                         </div>
-                        <p className="text-sm text-slate-500 font-medium">
-                            निवृत्तीवेतन, उपदान (Gratuity) व रजा रोखीकरण हिशोब • Maharashtra Civil Services Pension Rules 1982
-                        </p>
+                        <h1 className="text-lg sm:text-xl font-extrabold text-slate-800 tracking-tight">
+                            Pension & Retirement Benefits Calculator
+                        </h1>
                     </div>
 
                     <Button
                         type="button"
                         onClick={loadSampleData}
                         variant="outline"
-                        className="flex items-center gap-2 border-indigo-200 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100/60 font-semibold rounded-xl text-sm h-11 px-4 cursor-pointer"
+                        size="sm"
+                        className="flex items-center gap-1.5 border-indigo-200 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100/60 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
                     >
-                        <Sparkles size={16} className="text-indigo-600" />
+                        <Sparkles size={14} className="text-indigo-600" />
                         Load Sample Pensioner
                     </Button>
                 </div>
@@ -273,13 +269,14 @@ export default function PensionPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <Button 
-                                    type="submit" 
-                                    size="lg" 
-                                    className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-lg h-14 rounded-2xl shadow-xl shadow-indigo-500/25 transition-all cursor-pointer"
-                                >
-                                    Calculate Complete Pension & Gratuity Statement
-                                </Button>
+                                <div className="flex justify-center pt-1">
+                                    <Button 
+                                        type="submit" 
+                                        className="w-full sm:w-auto px-8 h-11 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+                                    >
+                                        Calculate Pension & Gratuity
+                                    </Button>
+                                </div>
                             </form>
                         </CardContent>
                     </Card>
@@ -459,7 +456,7 @@ export default function PensionPage() {
                                     {({ loading }) => (
                                         <Button 
                                             size="lg"
-                                            className="w-full sm:w-96 h-14 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-base rounded-2xl shadow-xl shadow-indigo-500/20 transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
+                                            className="w-full sm:w-96 min-h-14 h-auto py-3 px-5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-base leading-snug rounded-2xl shadow-xl shadow-indigo-500/20 transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
                                             disabled={loading}
                                         >
                                             <Download size={20} />

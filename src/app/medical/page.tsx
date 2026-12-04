@@ -392,15 +392,10 @@ export default function MedicalPage() {
                 
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-gray-200">
-                    <div className="space-y-1 text-center sm:text-left">
-                        <h1 className="text-3xl font-extrabold text-blue-900 tracking-tight flex items-center gap-3">
-                            <FileImage size={32} className="text-blue-600" />
-                            Medical Reimbursement Claim (वैद्यकीय प्रतिपूर्ती)
-                        </h1>
-                        <p className="text-sm text-gray-500">
-                            Maharashtra Civil Services (Medical Attendance) Rules — Form C (Essentiality) & Form D (Procedures)
-                        </p>
-                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-blue-900 tracking-tight flex items-center justify-center sm:justify-start gap-3">
+                        <FileImage size={28} className="text-blue-600 shrink-0" />
+                        <span>Medical Reimbursement Claim</span>
+                    </h1>
 
                     <Button 
                         type="button" 
@@ -414,22 +409,22 @@ export default function MedicalPage() {
 
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                     {/* Tab Navigation */}
-                    <div className="flex justify-center mb-8 overflow-x-auto">
-                        <TabsList className="bg-white p-1 shadow-sm border border-gray-200 rounded-xl">
-                            <TabsTrigger value="employee" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-medium cursor-pointer">
-                                1. Patient & Employee
+                    <div className="mb-6">
+                        <TabsList className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full h-auto bg-white p-1.5 shadow-sm border border-gray-200 rounded-xl">
+                            <TabsTrigger value="employee" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
+                                1. Patient
                             </TabsTrigger>
-                            <TabsTrigger value="stay" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-medium cursor-pointer">
-                                2. Room Charges
+                            <TabsTrigger value="stay" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
+                                2. Room
                             </TabsTrigger>
-                            <TabsTrigger value="receipts" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-medium cursor-pointer">
+                            <TabsTrigger value="receipts" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
                                 3. Meds & Path
                             </TabsTrigger>
-                            <TabsTrigger value="formd" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-medium cursor-pointer">
-                                4. Form D (Procedures)
+                            <TabsTrigger value="formd" className="w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-blue-600 data-[state=active]:text-white font-semibold cursor-pointer">
+                                4. Form D
                             </TabsTrigger>
-                            <TabsTrigger value="summary" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white font-bold cursor-pointer">
-                                5. Summary & Export
+                            <TabsTrigger value="summary" className="col-span-2 sm:col-span-1 w-full px-2.5 py-2 text-xs sm:text-sm rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white font-bold cursor-pointer">
+                                5. Summary & PDF
                             </TabsTrigger>
                         </TabsList>
                     </div>
@@ -1317,13 +1312,13 @@ export default function MedicalPage() {
                                     )}
                                 </div>
 
-                                <div className="flex flex-col sm:flex-row items-center gap-3">
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
                                     {/* Direct Official Proposal PDF Generation & Download */}
                                     <Button 
                                         size="lg"
                                         onClick={handleDownloadPDF}
                                         disabled={isPdfGenerating || (!formData.emp_name_english && !formData.emp_name_marathi)}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg shadow-emerald-600/30 flex items-center gap-2 h-auto text-base cursor-pointer disabled:opacity-50"
+                                        className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 h-auto text-sm sm:text-base cursor-pointer disabled:opacity-50"
                                     >
                                         {isPdfGenerating ? (
                                             <>

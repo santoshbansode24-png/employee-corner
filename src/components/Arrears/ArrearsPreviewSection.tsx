@@ -1,9 +1,9 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { TableProperties, ChevronUp, ChevronDown } from 'lucide-react';
+import { TableProperties, LayoutGrid, ChevronUp, ChevronDown } from 'lucide-react';
 
 interface ArrearsPreviewSectionProps {
     results: any[];
@@ -49,15 +49,16 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
     toMonth,
     toggles
 }) => {
+    const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+
     if (!results || results.length === 0) return null;
 
     const includeTA = toggles?.includeTA !== false;
     const includeHRA = toggles?.includeHRA !== false;
     const includeDA = toggles?.includeDA !== false;
 
-    // Number of standard allowance columns active (Pay is always 1)
     const allowanceCount = 1 + (includeDA ? 1 : 0) + (includeHRA ? 1 : 0) + (includeTA ? 1 : 0);
-    const dueDrawnColSpan = allowanceCount + customColumns.length + 1; // +1 for Total
+    const dueDrawnColSpan = allowanceCount + customColumns.length + 1;
     const diffColSpan = allowanceCount + customColumns.length + (category === 'NPS' ? 3 : 2);
 
     const fromFormatted = formatDateDMY(fromMonth);
@@ -68,53 +69,53 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
 
     return (
         <div className="space-y-6 pt-4 animate-in fade-in duration-500">
-            {/* Summary Metrics Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <Card className="bg-white border-blue-100 shadow-sm rounded-xl">
+            {/* Summary Metrics Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <Card className="bg-white border-blue-200 shadow-sm rounded-xl">
                     <CardContent className="p-4 sm:p-5">
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Due (देय)</p>
-                        <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">₹{formatINR(summary.totalDue)}</p>
+                        <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1 tabular-nums">₹{formatINR(summary.totalDue)}</p>
                         <p className="text-[11px] text-blue-600 font-medium mt-1 truncate" title={dateRangeLabel}>
                             {dateRangeLabel} ({summary.monthCount}M{results.length > summary.monthCount ? `, ${results.length} periods` : ''})
                         </p>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-white border-orange-100 shadow-sm rounded-xl">
+                <Card className="bg-white border-orange-200 shadow-sm rounded-xl">
                     <CardContent className="p-4 sm:p-5">
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Drawn (आहरित)</p>
-                        <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">₹{formatINR(summary.totalDrawn)}</p>
+                        <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1 tabular-nums">₹{formatINR(summary.totalDrawn)}</p>
                         <p className="text-[11px] text-orange-600 font-medium mt-1">Already received</p>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-white border-indigo-100 shadow-sm rounded-xl">
+                <Card className="bg-white border-indigo-200 shadow-sm rounded-xl">
                     <CardContent className="p-4 sm:p-5">
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            {category === 'NPS' ? 'Total Amount (एकूण फरक + 14%)' : 'Gross Diff (एकूण फरक)'}
+                            {category === 'NPS' ? 'Total Amount (+14%)' : 'Gross Diff (फरक)'}
                         </p>
-                        <p className="text-xl sm:text-2xl font-black text-indigo-700 mt-1">
+                        <p className="text-xl sm:text-2xl font-black text-indigo-700 mt-1 tabular-nums">
                             ₹{formatINR(category === 'NPS' ? summary.totalTotalAmount : summary.totalDiff)}
                         </p>
-                        <p className="text-[11px] text-indigo-500 font-medium mt-1">
-                            Gross Diff: ₹{formatINR(summary.totalGrossAmount || summary.totalDiff)}
+                        <p className="text-[11px] text-indigo-500 font-medium mt-1 tabular-nums">
+                            Gross: ₹{formatINR(summary.totalGrossAmount || summary.totalDiff)}
                         </p>
                     </CardContent>
                 </Card>
 
                 {category === 'NPS' ? (
-                    <Card className="bg-white border-amber-100 shadow-sm rounded-xl">
+                    <Card className="bg-white border-amber-200 shadow-sm rounded-xl">
                         <CardContent className="p-4 sm:p-5">
                             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">DCPS 10% (कपात)</p>
-                            <p className="text-xl sm:text-2xl font-black text-amber-700 mt-1">₹{formatINR(summary.totalDCPS)}</p>
-                            <p className="text-[11px] text-amber-600 font-medium mt-1">Govt 14%: ₹{formatINR(summary.totalNPS14)}</p>
+                            <p className="text-xl sm:text-2xl font-black text-amber-700 mt-1 tabular-nums">₹{formatINR(summary.totalDCPS)}</p>
+                            <p className="text-[11px] text-amber-600 font-medium mt-1 tabular-nums">Govt 14%: ₹{formatINR(summary.totalNPS14)}</p>
                         </CardContent>
                     </Card>
                 ) : (
-                    <Card className="bg-white border-slate-100 shadow-sm rounded-xl">
+                    <Card className="bg-white border-slate-200 shadow-sm rounded-xl">
                         <CardContent className="p-4 sm:p-5">
                             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">GPF Scheme</p>
-                            <p className="text-xl sm:text-2xl font-black text-slate-700 mt-1">₹0</p>
+                            <p className="text-xl sm:text-2xl font-black text-slate-700 mt-1 tabular-nums">₹0</p>
                             <p className="text-[11px] text-slate-500 font-medium mt-1">No DCPS deducted</p>
                         </CardContent>
                     </Card>
@@ -123,98 +124,127 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                 <Card className="col-span-2 sm:col-span-2 lg:col-span-1 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/20 rounded-xl">
                     <CardContent className="p-4 sm:p-5">
                         <p className="text-xs font-bold text-emerald-100 uppercase tracking-wider">Net Payable (निव्वळ)</p>
-                        <p className="text-2xl sm:text-3xl font-black text-white mt-1">₹{formatINR(summary.netPayable)}</p>
+                        <p className="text-2xl sm:text-3xl font-black text-white mt-1 tabular-nums">₹{formatINR(summary.netPayable)}</p>
                         <p className="text-[11px] text-emerald-200 font-medium mt-1">Final Disbursable</p>
                     </CardContent>
                 </Card>
             </div>
 
-            {/* Interactive Data Table Card */}
-            <Card className="bg-white border-slate-200/80 shadow-sm rounded-2xl overflow-hidden">
-                <CardHeader className="bg-slate-50/80 border-b border-slate-200/60 p-4 sm:p-5 flex flex-row items-center justify-between">
+            {/* Statement Preview Card */}
+            <Card className="bg-white border-slate-300 shadow-sm rounded-2xl overflow-hidden">
+                <CardHeader className="bg-slate-50 border-b border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                        <TableProperties size={20} className="text-blue-600" />
-                        <CardTitle className="text-lg font-bold text-slate-800">
-                            Month-by-Month Statement Preview ({results.length} Months)
+                        <TableProperties size={20} className="text-blue-600 shrink-0" />
+                        <CardTitle className="text-base sm:text-lg font-bold text-slate-800">
+                            Statement Grid ({results.length} Months)
                         </CardTitle>
                     </div>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsTableExpanded(!isTableExpanded)}
-                        className="text-slate-600 hover:text-slate-900 cursor-pointer"
-                    >
-                        {isTableExpanded ? (
-                            <span className="flex items-center gap-1 text-xs font-semibold">Collapse <ChevronUp size={16} /></span>
-                        ) : (
-                            <span className="flex items-center gap-1 text-xs font-semibold">Expand <ChevronDown size={16} /></span>
-                        )}
-                    </Button>
+                    <div className="flex items-center justify-between sm:justify-end gap-2">
+                        <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-2xs">
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('table')}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                                    viewMode === 'table'
+                                        ? 'bg-blue-600 text-white shadow-xs'
+                                        : 'text-slate-600 hover:bg-slate-100'
+                                }`}
+                            >
+                                <TableProperties size={14} />
+                                Table Grid
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('grid')}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                                    viewMode === 'grid'
+                                        ? 'bg-blue-600 text-white shadow-xs'
+                                        : 'text-slate-600 hover:bg-slate-100'
+                                }`}
+                            >
+                                <LayoutGrid size={14} />
+                                Card Grid
+                            </button>
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setIsTableExpanded(!isTableExpanded)}
+                            className="text-slate-700 border-slate-300 hover:bg-slate-100 cursor-pointer h-8 px-2.5"
+                        >
+                            {isTableExpanded ? (
+                                <span className="flex items-center gap-1 text-xs font-semibold">Collapse <ChevronUp size={15} /></span>
+                            ) : (
+                                <span className="flex items-center gap-1 text-xs font-semibold">Expand <ChevronDown size={15} /></span>
+                            )}
+                        </Button>
+                    </div>
                 </CardHeader>
 
-                {isTableExpanded && (
+                {isTableExpanded && viewMode === 'table' && (
                     <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
-                        <table className="w-full text-sm text-left border-collapse [&_th]:border [&_th]:border-slate-400 [&_td]:border [&_td]:border-slate-300">
-                            <thead className="sticky top-0 z-20 bg-slate-100 border-b-2 border-slate-400 text-slate-800 font-bold uppercase tracking-wider">
+                        <table className="w-full text-xs sm:text-sm text-left border-collapse [&_th]:border [&_th]:border-slate-400 [&_td]:border [&_td]:border-slate-300">
+                            <thead className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider">
                                 <tr>
-                                    <th className="p-2.5 text-center border-r border-slate-200">SR</th>
-                                    <th className="p-2.5 text-center border-r border-slate-200">Month</th>
-                                    <th colSpan={dueDrawnColSpan} className="p-2 text-center bg-emerald-50 text-emerald-800 border-r border-slate-200">
+                                    <th className="p-2.5 text-center bg-slate-100">SR</th>
+                                    <th className="p-2.5 text-center sticky left-0 z-30 bg-slate-100 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Month</th>
+                                    <th colSpan={dueDrawnColSpan} className="p-2 text-center bg-emerald-50 text-emerald-800">
                                         Due Amount (देय रक्कम)
                                     </th>
-                                    <th colSpan={dueDrawnColSpan} className="p-2 text-center bg-orange-50 text-orange-800 border-r border-slate-200">
+                                    <th colSpan={dueDrawnColSpan} className="p-2 text-center bg-orange-50 text-orange-800">
                                         Drawn Amount (आहरित रक्कम)
                                     </th>
-                                    <th colSpan={diffColSpan} className="p-2 text-center bg-slate-200 text-slate-800 border-r border-slate-300 font-extrabold uppercase tracking-wider">
+                                    <th colSpan={diffColSpan} className="p-2 text-center bg-slate-200 text-slate-800 font-extrabold uppercase tracking-wider">
                                         DIFFERENCE (फरक)
                                     </th>
                                     {category === 'NPS' && (
-                                        <th className="p-2.5 text-center bg-white text-slate-800 border-r border-slate-200 font-bold whitespace-nowrap">NPS 10%</th>
+                                        <th className="p-2.5 text-center bg-white text-slate-800 font-bold whitespace-nowrap">NPS 10%</th>
                                     )}
-                                    <th className="p-2.5 text-center bg-[#dcfce7] text-emerald-950 font-black whitespace-nowrap">NET PAYBLE</th>
+                                    <th className="p-2.5 text-center bg-[#dcfce7] text-emerald-950 font-black whitespace-nowrap">NET PAYABLE</th>
                                 </tr>
-                                <tr className="bg-slate-50 text-[10px] text-slate-600 border-b border-slate-200">
-                                    <th className="p-1.5 border-r border-slate-200"></th>
-                                    <th className="p-1.5 border-r border-slate-200"></th>
+                                <tr className="bg-slate-50 text-[10px] text-slate-700">
+                                    <th className="p-1.5 bg-slate-50"></th>
+                                    <th className="p-1.5 sticky left-0 z-30 bg-slate-50 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]"></th>
                                     {/* Due Subheads */}
-                                    <th className="p-1.5 text-center">Pay</th>
-                                    {includeDA && <th className="p-1.5 text-center">DA</th>}
-                                    {includeHRA && <th className="p-1.5 text-center">HRA</th>}
-                                    {includeTA && <th className="p-1.5 text-center">TA</th>}
-                                    {customColumns.map(c => <th key={`due-th-${c.id}`} className="p-1.5 text-center">{c.label}</th>)}
-                                    <th className="p-1.5 text-center font-bold border-r border-slate-200 bg-emerald-50/60">Total</th>
+                                    <th className="p-1.5 text-center whitespace-nowrap">Pay</th>
+                                    {includeDA && <th className="p-1.5 text-center whitespace-nowrap">DA</th>}
+                                    {includeHRA && <th className="p-1.5 text-center whitespace-nowrap">HRA</th>}
+                                    {includeTA && <th className="p-1.5 text-center whitespace-nowrap">TA</th>}
+                                    {customColumns.map(c => <th key={`due-th-${c.id}`} className="p-1.5 text-center whitespace-nowrap">{c.label}</th>)}
+                                    <th className="p-1.5 text-center font-bold bg-emerald-50/80 whitespace-nowrap">Total</th>
                                     {/* Drawn Subheads */}
-                                    <th className="p-1.5 text-center">Pay</th>
-                                    {includeDA && <th className="p-1.5 text-center">DA</th>}
-                                    {includeHRA && <th className="p-1.5 text-center">HRA</th>}
-                                    {includeTA && <th className="p-1.5 text-center">TA</th>}
-                                    {customColumns.map(c => <th key={`drawn-th-${c.id}`} className="p-1.5 text-center">{c.label}</th>)}
-                                    <th className="p-1.5 text-center font-bold border-r border-slate-200 bg-orange-50/60">Total</th>
+                                    <th className="p-1.5 text-center whitespace-nowrap">Pay</th>
+                                    {includeDA && <th className="p-1.5 text-center whitespace-nowrap">DA</th>}
+                                    {includeHRA && <th className="p-1.5 text-center whitespace-nowrap">HRA</th>}
+                                    {includeTA && <th className="p-1.5 text-center whitespace-nowrap">TA</th>}
+                                    {customColumns.map(c => <th key={`drawn-th-${c.id}`} className="p-1.5 text-center whitespace-nowrap">{c.label}</th>)}
+                                    <th className="p-1.5 text-center font-bold bg-orange-50/80 whitespace-nowrap">Total</th>
                                     {/* Diff Subheads */}
-                                    <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100">PAY</th>
-                                    {includeDA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100">DA</th>}
-                                    {includeHRA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100">HRA</th>}
-                                    {includeTA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100">TA</th>}
-                                    {customColumns.map(c => <th key={`diff-th-${c.id}`} className="p-1.5 text-center font-bold text-slate-800 bg-slate-100">{c.label.toUpperCase()}</th>)}
+                                    <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">PAY</th>
+                                    {includeDA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">DA</th>}
+                                    {includeHRA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">HRA</th>}
+                                    {includeTA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">TA</th>}
+                                    {customColumns.map(c => <th key={`diff-th-${c.id}`} className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">{c.label.toUpperCase()}</th>)}
                                     {category === 'NPS' && (
                                         <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">NPS 14%</th>
                                     )}
-                                    <th className="p-1.5 text-center font-extrabold text-orange-950 bg-[#fed7aa] whitespace-nowrap border-l border-r border-orange-300">
+                                    <th className="p-1.5 text-center font-extrabold text-orange-950 bg-[#fed7aa] whitespace-nowrap">
                                         TOTAL AMOUNT
                                     </th>
-                                    <th className="p-1.5 text-center font-extrabold text-emerald-950 bg-[#dcfce7] whitespace-nowrap border-r border-slate-200">
+                                    <th className="p-1.5 text-center font-extrabold text-emerald-950 bg-[#dcfce7] whitespace-nowrap">
                                         GROSS AMOUNT
                                     </th>
-                                    {category === 'NPS' && <th className="p-1.5 border-r border-slate-200 bg-white"></th>}
+                                    {category === 'NPS' && <th className="p-1.5 bg-white"></th>}
                                     <th className="p-1.5 bg-[#dcfce7]"></th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-slate-700">
+                            <tbody className="text-slate-700">
                                 {results.map((row, idx) => (
-                                    <tr key={idx} className={`hover:bg-blue-50/30 transition-colors ${row.isIncrementMonth ? 'bg-amber-50/30 font-medium' : row.isSplitPeriod ? 'bg-sky-50/20' : ''}`}>
-                                        <td className="p-2 text-center text-slate-400 border-r border-slate-100">{idx + 1}</td>
-                                        <td className="p-2 font-medium text-slate-800 border-r border-slate-100 whitespace-nowrap text-center">
+                                    <tr key={idx} className={`hover:bg-blue-50/40 transition-colors ${row.isIncrementMonth ? 'bg-amber-50/40 font-medium' : row.isSplitPeriod ? 'bg-sky-50/30' : 'bg-white'}`}>
+                                        <td className="p-2 text-center text-slate-500 tabular-nums">{idx + 1}</td>
+                                        <td className="p-2 font-semibold text-slate-800 whitespace-nowrap text-center sticky left-0 z-10 bg-inherit shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                                             {row.isSplitPeriod ? (
                                                 <div className="flex flex-col items-center justify-center">
                                                     <span className="font-bold text-blue-950 text-xs">
@@ -234,97 +264,156 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                             )}
                                         </td>
                                         {/* Due */}
-                                        <td className="p-2 text-center">{formatINR(row.due.pay)}</td>
+                                        <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.pay)}</td>
                                         {includeDA && (
-                                            <td className="p-2 text-center">{formatINR(row.due.da)} <span className="text-[9px] text-slate-400">({row.due.daRate}%)</span></td>
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.da)} <span className="text-[9px] text-slate-400">({row.due.daRate}%)</span></td>
                                         )}
                                         {includeHRA && (
-                                            <td className="p-2 text-center">{formatINR(row.due.hra)}</td>
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.hra)}</td>
                                         )}
                                         {includeTA && (
-                                            <td className="p-2 text-center">{formatINR(row.due.ta)}</td>
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.ta)}</td>
                                         )}
-                                        {customColumns.map(c => <td key={`due-td-${c.id}`} className="p-2 text-center">{formatINR(row.due.custom?.[c.id] || 0)}</td>)}
-                                        <td className="p-2 text-center font-semibold bg-emerald-50/30 border-r border-slate-100 text-slate-900">{formatINR(row.due.total)}</td>
+                                        {customColumns.map(c => <td key={`due-td-${c.id}`} className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.custom?.[c.id] || 0)}</td>)}
+                                        <td className="p-2 text-center font-semibold bg-emerald-50/40 text-slate-900 whitespace-nowrap tabular-nums">{formatINR(row.due.total)}</td>
                                         {/* Drawn */}
-                                        <td className="p-2 text-center">{formatINR(row.drawn.pay)}</td>
+                                        <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.pay)}</td>
                                         {includeDA && (
-                                            <td className="p-2 text-center">{formatINR(row.drawn.da)} <span className="text-[9px] text-slate-400">({row.drawn.daRate}%)</span></td>
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.da)} <span className="text-[9px] text-slate-400">({row.drawn.daRate}%)</span></td>
                                         )}
                                         {includeHRA && (
-                                            <td className="p-2 text-center">{formatINR(row.drawn.hra)}</td>
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.hra)}</td>
                                         )}
                                         {includeTA && (
-                                            <td className="p-2 text-center">{formatINR(row.drawn.ta)}</td>
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.ta)}</td>
                                         )}
-                                        {customColumns.map(c => <td key={`drawn-td-${c.id}`} className="p-2 text-center">{formatINR(row.drawn.custom?.[c.id] || 0)}</td>)}
-                                        <td className="p-2 text-center font-semibold bg-orange-50/30 border-r border-slate-100 text-slate-900">{formatINR(row.drawn.total)}</td>
+                                        {customColumns.map(c => <td key={`drawn-td-${c.id}`} className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.custom?.[c.id] || 0)}</td>)}
+                                        <td className="p-2 text-center font-semibold bg-orange-50/40 text-slate-900 whitespace-nowrap tabular-nums">{formatINR(row.drawn.total)}</td>
                                         {/* Difference */}
-                                        <td className="p-2 text-center font-medium">{formatINR(row.diff.pay)}</td>
+                                        <td className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.pay)}</td>
                                         {includeDA && (
-                                            <td className="p-2 text-center font-medium">{formatINR(row.diff.da)}</td>
+                                            <td className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.da)}</td>
                                         )}
                                         {includeHRA && (
-                                            <td className="p-2 text-center font-medium">{formatINR(row.diff.hra)}</td>
+                                            <td className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.hra)}</td>
                                         )}
                                         {includeTA && (
-                                            <td className="p-2 text-center font-medium">{formatINR(row.diff.ta)}</td>
+                                            <td className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.ta)}</td>
                                         )}
-                                        {customColumns.map(c => <td key={`diff-td-${c.id}`} className="p-2 text-center font-medium">{formatINR(row.diff.custom?.[c.id] || 0)}</td>)}
+                                        {customColumns.map(c => <td key={`diff-td-${c.id}`} className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.custom?.[c.id] || 0)}</td>)}
                                         {category === 'NPS' && (
-                                            <td className="p-2 text-center font-medium text-slate-800">{formatINR(row.nps14)}</td>
+                                            <td className="p-2 text-center font-medium text-slate-800 whitespace-nowrap tabular-nums">{formatINR(row.nps14)}</td>
                                         )}
-                                        <td className="p-2 text-center font-bold bg-[#fed7aa]/50 text-orange-950 border-l border-r border-orange-200">{formatINR(row.totalAmount)}</td>
-                                        <td className="p-2 text-center font-bold bg-[#dcfce7]/40 text-slate-800 border-r border-slate-200">{formatINR(row.grossAmount)}</td>
+                                        <td className="p-2 text-center font-bold bg-[#fed7aa]/50 text-orange-950 whitespace-nowrap tabular-nums">{formatINR(row.totalAmount)}</td>
+                                        <td className="p-2 text-center font-bold bg-[#dcfce7]/40 text-slate-800 whitespace-nowrap tabular-nums">{formatINR(row.grossAmount)}</td>
                                         {category === 'NPS' && (
-                                            <td className="p-2 text-center font-semibold text-slate-800 border-r border-slate-200">{formatINR(row.dcps)}</td>
+                                            <td className="p-2 text-center font-semibold text-slate-800 whitespace-nowrap tabular-nums">{formatINR(row.dcps)}</td>
                                         )}
-                                        <td className="p-2 text-center font-extrabold text-emerald-900 bg-emerald-50/40">{formatINR(row.finalAmount)}</td>
+                                        <td className="p-2 text-center font-extrabold text-emerald-900 bg-emerald-50/50 whitespace-nowrap tabular-nums">{formatINR(row.finalAmount)}</td>
                                     </tr>
                                 ))}
                             </tbody>
-                            <tfoot className="sticky bottom-0 z-10 bg-slate-200 border-t-2 border-slate-300 font-extrabold text-slate-900">
+                            <tfoot className="sticky bottom-0 z-20 bg-slate-200 font-extrabold text-slate-900">
                                 <tr>
-                                    <td colSpan={2} className="p-2.5 text-center border-r border-slate-300">TOTAL (एकूण)</td>
+                                    <td colSpan={2} className="p-2.5 text-center sticky left-0 z-30 bg-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">TOTAL (एकूण)</td>
                                     {/* Due Totals */}
-                                    <td className="p-2.5 text-center">{formatINR(summary.totalDuePay)}</td>
-                                    {includeDA && <td className="p-2.5 text-center">{formatINR(summary.totalDueDA)}</td>}
-                                    {includeHRA && <td className="p-2.5 text-center">{formatINR(summary.totalDueHRA)}</td>}
-                                    {includeTA && <td className="p-2.5 text-center">{formatINR(summary.totalDueTA)}</td>}
-                                    {customColumns.map(c => <td key={`tot-due-${c.id}`} className="p-2.5 text-center">{formatINR(summary.totalDueCustom[c.id] || 0)}</td>)}
-                                    <td className="p-2.5 text-center border-r border-slate-300 bg-emerald-100/60">{formatINR(summary.totalDue)}</td>
+                                    <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDuePay)}</td>
+                                    {includeDA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueDA)}</td>}
+                                    {includeHRA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueHRA)}</td>}
+                                    {includeTA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueTA)}</td>}
+                                    {customColumns.map(c => <td key={`tot-due-${c.id}`} className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueCustom[c.id] || 0)}</td>)}
+                                    <td className="p-2.5 text-center bg-emerald-100/80 whitespace-nowrap tabular-nums">{formatINR(summary.totalDue)}</td>
                                     {/* Drawn Totals */}
-                                    <td className="p-2.5 text-center">{formatINR(summary.totalDrawnPay)}</td>
-                                    {includeDA && <td className="p-2.5 text-center">{formatINR(summary.totalDrawnDA)}</td>}
-                                    {includeHRA && <td className="p-2.5 text-center">{formatINR(summary.totalDrawnHRA)}</td>}
-                                    {includeTA && <td className="p-2.5 text-center">{formatINR(summary.totalDrawnTA)}</td>}
-                                    {customColumns.map(c => <td key={`tot-drawn-${c.id}`} className="p-2.5 text-center">{formatINR(summary.totalDrawnCustom[c.id] || 0)}</td>)}
-                                    <td className="p-2.5 text-center border-r border-slate-300 bg-orange-100/60">{formatINR(summary.totalDrawn)}</td>
-                                    {/* Diff Totals with screenshot exact colors */}
-                                    <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold border-r border-emerald-400">{formatINR(summary.totalDiffPay)}</td>
+                                    <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnPay)}</td>
+                                    {includeDA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnDA)}</td>}
+                                    {includeHRA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnHRA)}</td>}
+                                    {includeTA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnTA)}</td>}
+                                    {customColumns.map(c => <td key={`tot-drawn-${c.id}`} className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnCustom[c.id] || 0)}</td>)}
+                                    <td className="p-2.5 text-center bg-orange-100/80 whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawn)}</td>
+                                    {/* Diff Totals */}
+                                    <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffPay)}</td>
                                     {includeDA && (
-                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold border-r border-emerald-400">{formatINR(summary.totalDiffDA)}</td>
+                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffDA)}</td>
                                     )}
                                     {includeHRA && (
-                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold border-r border-emerald-400">{formatINR(summary.totalDiffHRA)}</td>
+                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffHRA)}</td>
                                     )}
                                     {includeTA && (
-                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold border-r border-emerald-400">{formatINR(summary.totalDiffTA)}</td>
+                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffTA)}</td>
                                     )}
-                                    {customColumns.map(c => <td key={`tot-diff-${c.id}`} className="p-2.5 text-center bg-[#86efac] text-black font-extrabold border-r border-emerald-400">{formatINR(summary.totalDiffCustom[c.id] || 0)}</td>)}
+                                    {customColumns.map(c => <td key={`tot-diff-${c.id}`} className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffCustom[c.id] || 0)}</td>)}
                                     {category === 'NPS' && (
-                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold border-r border-emerald-400">{formatINR(summary.totalNPS14)}</td>
+                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalNPS14)}</td>
                                     )}
-                                    <td className="p-2.5 text-center bg-[#fed7aa] text-black font-black border-r border-orange-300">{formatINR(summary.totalTotalAmount)}</td>
-                                    <td className="p-2.5 text-center bg-[#f472b6] text-black font-black border-r border-pink-400">{formatINR(summary.totalGrossAmount || summary.totalDiff)}</td>
-                                    {/* DCPS & Net Totals */}
+                                    <td className="p-2.5 text-center bg-[#fed7aa] text-black font-black whitespace-nowrap tabular-nums">{formatINR(summary.totalTotalAmount)}</td>
+                                    <td className="p-2.5 text-center bg-[#f472b6] text-black font-black whitespace-nowrap tabular-nums">{formatINR(summary.totalGrossAmount || summary.totalDiff)}</td>
                                     {category === 'NPS' && (
-                                        <td className="p-2.5 text-center bg-[#fef08a] text-[#dc2626] font-black border-r border-yellow-400">{formatINR(summary.totalDCPS)}</td>
+                                        <td className="p-2.5 text-center bg-[#fef08a] text-[#dc2626] font-black whitespace-nowrap tabular-nums">{formatINR(summary.totalDCPS)}</td>
                                     )}
-                                    <td className="p-2.5 text-center bg-[#fed7aa] text-black font-black">{formatINR(summary.netPayable)}</td>
+                                    <td className="p-2.5 text-center bg-[#fed7aa] text-black font-black whitespace-nowrap tabular-nums">{formatINR(summary.netPayable)}</td>
                                 </tr>
                             </tfoot>
                         </table>
+                    </div>
+                )}
+
+                {isTableExpanded && viewMode === 'grid' && (
+                    <div className="p-4 sm:p-5 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 max-h-[650px] overflow-y-auto">
+                        {results.map((row, idx) => (
+                            <div
+                                key={idx}
+                                className={`rounded-xl border p-3.5 bg-white shadow-2xs space-y-3 ${
+                                    row.isIncrementMonth
+                                        ? 'border-amber-300 bg-amber-50/20'
+                                        : 'border-slate-200'
+                                }`}
+                            >
+                                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">
+                                            #{idx + 1}
+                                        </span>
+                                        <span className="font-extrabold text-sm text-slate-800">
+                                            {row.periodLabel || (row.label ? row.label.replace(' (INC)', '') : '')}
+                                        </span>
+                                        {row.isSplitPeriod && (
+                                            <span className="text-[10px] text-blue-700 font-semibold bg-blue-100 px-1.5 py-0.5 rounded">
+                                                {row.days}d
+                                            </span>
+                                        )}
+                                        {row.isIncrementMonth && (
+                                            <span className="text-[10px] bg-amber-200 text-amber-900 font-bold px-1.5 py-0.5 rounded">
+                                                INC
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="text-right">
+                                        <span className="text-[10px] font-bold uppercase text-emerald-700 block leading-none">Net Payable</span>
+                                        <span className="text-sm font-black text-emerald-800 tabular-nums">₹{formatINR(row.finalAmount)}</span>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                                    <div className="rounded-lg bg-emerald-50/70 border border-emerald-200/70 p-2">
+                                        <div className="text-[10px] font-bold text-emerald-700 uppercase">Due</div>
+                                        <div className="font-extrabold text-slate-800 mt-0.5 tabular-nums">₹{formatINR(row.due.total)}</div>
+                                        <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">Pay {formatINR(row.due.pay)}</div>
+                                    </div>
+                                    <div className="rounded-lg bg-orange-50/70 border border-orange-200/70 p-2">
+                                        <div className="text-[10px] font-bold text-orange-700 uppercase">Drawn</div>
+                                        <div className="font-extrabold text-slate-800 mt-0.5 tabular-nums">₹{formatINR(row.drawn.total)}</div>
+                                        <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">Pay {formatINR(row.drawn.pay)}</div>
+                                    </div>
+                                    <div className="rounded-lg bg-indigo-50/70 border border-indigo-200/70 p-2">
+                                        <div className="text-[10px] font-bold text-indigo-700 uppercase">Diff</div>
+                                        <div className="font-extrabold text-indigo-900 mt-0.5 tabular-nums">₹{formatINR(row.grossAmount)}</div>
+                                        {category === 'NPS' && (
+                                            <div className="text-[10px] text-amber-700 font-semibold mt-0.5 tabular-nums">DCPS {formatINR(row.dcps)}</div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 )}
             </Card>

@@ -67,8 +67,8 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
     const titleColor = 'text-white';
     const inputClass = isDue ? 'focus:ring-emerald-500 border-emerald-400' : 'focus:ring-orange-500 border-orange-400';
     const btnClass = isDue 
-        ? 'text-white border-0 bg-emerald-600 hover:bg-emerald-700 w-full mt-2 font-bold shadow-md h-12 rounded-xl transition-all cursor-pointer' 
-        : 'text-white border-0 bg-[#ea580c] hover:bg-[#c2410c] w-full mt-2 font-bold shadow-md h-12 rounded-xl transition-all cursor-pointer';
+        ? 'text-white border-0 bg-emerald-600 hover:bg-emerald-700 w-auto font-bold shadow-sm min-h-9 h-auto py-2 px-4 text-xs sm:text-sm leading-snug rounded-lg transition-all cursor-pointer' 
+        : 'text-white border-0 bg-[#ea580c] hover:bg-[#c2410c] w-auto font-bold shadow-sm min-h-9 h-auto py-2 px-4 text-xs sm:text-sm leading-snug rounded-lg transition-all cursor-pointer';
 
     const daAmt = components['daRate']?.[0]?.amount;
     const hraCityVal = components['hraRate']?.[0]?.amount || '';
@@ -377,13 +377,13 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                     </div>
                 )}
                 
-                <div className="mt-auto pt-4 border-t border-gray-100 -mx-2 px-2">
+                <div className="mt-auto pt-3 border-t border-gray-100 flex justify-center">
                     <Button 
                         type="button"
                         onClick={() => addPeriod(type)}
                         className={btnClass}
                     >
-                        PROMOTION / TIMEBOUND DETAILS + Add Period
+                        + Add Promotion / Timebound
                     </Button>
                 </div>
             </CardContent>

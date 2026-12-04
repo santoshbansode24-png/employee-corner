@@ -53,13 +53,10 @@ export default function SIPPage() {
                 
                 {/* Header Section */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-2 border-b border-gray-200">
-                    <div className="text-center sm:text-left space-y-1">
-                        <h1 className="text-3xl font-extrabold text-emerald-950 tracking-tight flex items-center justify-center sm:justify-start gap-3">
-                            <Coins size={32} className="text-emerald-600" />
-                            Systematic Investment Plan (SIP)
-                        </h1>
-                        <p className="text-sm text-gray-500 font-medium">Wealth Creation Planner with Compound Interest & Annual Step-Ups</p>
-                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight flex items-center justify-center sm:justify-start gap-3">
+                        <Coins size={28} className="text-emerald-600 shrink-0" />
+                        <span>Systematic Investment Plan (SIP)</span>
+                    </h1>
 
                     <div className="flex flex-wrap items-center gap-2">
                         <Button 

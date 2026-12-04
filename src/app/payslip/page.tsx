@@ -114,29 +114,25 @@ export default function PayslipPage() {
         <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8 font-sans">
             <div className="max-w-4xl mx-auto space-y-8 animate-in slide-in-from-bottom-4 duration-500">
                 
-                {/* Header Banner */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
-                    <div className="space-y-1 text-center sm:text-left">
-                        <div className="flex items-center justify-center sm:justify-start gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                                <Calculator size={24} />
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
-                                Payslip Calculator
-                            </h1>
+                {/* Compact Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <Calculator size={18} />
                         </div>
-                        <p className="text-sm text-slate-500 font-medium">
-                            मासिक वेतन पावती • 7th Pay Commission salary calculation with native PDF download
-                        </p>
+                        <h1 className="text-lg sm:text-xl font-extrabold text-slate-800 tracking-tight">
+                            Payslip Calculator
+                        </h1>
                     </div>
 
                     <Button
                         type="button"
                         onClick={loadSampleData}
                         variant="outline"
-                        className="flex items-center gap-2 border-blue-200 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 font-semibold rounded-xl text-sm h-11 px-4 cursor-pointer"
+                        size="sm"
+                        className="flex items-center gap-1.5 border-blue-200 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
                     >
-                        <Sparkles size={16} className="text-blue-600" />
+                        <Sparkles size={14} className="text-blue-600" />
                         Load Sample Data
                     </Button>
                 </div>
@@ -499,13 +495,14 @@ export default function PayslipPage() {
                                 </div>
                             </div>
 
-                            <Button 
-                                type="submit" 
-                                size="lg" 
-                                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-lg h-14 rounded-2xl shadow-xl shadow-blue-500/25 transition-all hover:scale-[1.01] cursor-pointer"
-                            >
-                                Calculate Payslip & Generate Statement
-                            </Button>
+                            <div className="flex justify-center pt-1">
+                                <Button 
+                                    type="submit" 
+                                    className="w-full sm:w-auto px-8 h-11 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-md shadow-blue-500/20 transition-all cursor-pointer"
+                                >
+                                    Calculate Payslip
+                                </Button>
+                            </div>
                         </form>
                     </CardContent>
                 </Card>

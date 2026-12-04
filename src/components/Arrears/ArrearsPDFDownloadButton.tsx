@@ -25,7 +25,7 @@ const ArrearsPDFDownloadButton: React.FC<ArrearsPDFDownloadButtonProps> = ({
             <Button 
                 size="lg" 
                 disabled 
-                className="w-full md:w-96 h-14 text-base font-bold bg-gray-200 text-gray-500 rounded-full cursor-not-allowed"
+                className="w-full md:w-96 min-h-14 h-auto py-3 px-5 text-sm sm:text-base font-bold bg-gray-200 text-gray-500 rounded-full cursor-not-allowed"
             >
                 Enter Details to Generate PDF
             </Button>
@@ -68,7 +68,7 @@ const ArrearsPDFDownloadButton: React.FC<ArrearsPDFDownloadButtonProps> = ({
             size="lg" 
             onClick={handleDownload}
             disabled={isGenerating}
-            className="w-full md:w-96 h-14 text-lg font-bold shadow-xl shadow-blue-500/25 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white flex items-center justify-center gap-3 rounded-full transition-all hover:scale-105 cursor-pointer disabled:opacity-80 disabled:cursor-wait"
+            className="w-full md:w-96 min-h-14 h-auto py-3 px-5 text-base sm:text-lg font-bold shadow-xl shadow-blue-500/25 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white flex items-center justify-center gap-3 rounded-full transition-all hover:scale-105 cursor-pointer disabled:opacity-80 disabled:cursor-wait"
         >
             {isGenerating ? (
                 <>

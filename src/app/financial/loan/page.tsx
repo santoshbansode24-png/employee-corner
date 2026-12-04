@@ -90,13 +90,10 @@ export default function LoanPage() {
                 
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-2 border-b border-gray-200">
-                    <div className="text-center sm:text-left space-y-1">
-                        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center justify-center sm:justify-start gap-3">
-                            <Building size={32} className="text-blue-600" />
-                            Loan Management & EMI Calculator
-                        </h1>
-                        <p className="text-sm text-gray-500 font-medium">Home Loan, Vehicle Loan EMI & Maximum Bank Borrowing Eligibility</p>
-                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center justify-center sm:justify-start gap-3">
+                        <Building size={28} className="text-blue-600 shrink-0" />
+                        <span>Loan Management & EMI Calculator</span>
+                    </h1>
                 </div>
 
                 <Tabs defaultValue="emi" className="w-full">

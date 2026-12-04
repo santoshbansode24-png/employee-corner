@@ -73,8 +73,8 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 
     return (
         <div className="min-h-screen flex bg-gray-50 flex-col lg:flex-row w-full font-sans">
-            {/* Mobile Header / Hamburger */}
-            <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200 sticky top-0 z-30">
+            {/* Tablet Header / Hamburger (hidden on mobile where bottom nav is used) */}
+            <div className="hidden md:flex lg:hidden items-center justify-between p-4 bg-white border-b border-gray-200 sticky top-0 z-30">
                 <Link href="/" className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold">SM</div>
                     <span className="font-bold text-gray-900 text-lg tracking-tight">Smart Toolkit</span>

@@ -88,29 +88,25 @@ export default function PayScalePage() {
         <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8 font-sans">
             <div className="max-w-7xl mx-auto space-y-8 animate-in slide-in-from-bottom-4 duration-500">
                 
-                {/* Header Section */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
-                    <div className="space-y-1 text-center sm:text-left">
-                        <div className="flex items-center justify-center sm:justify-start gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                                <TrendingUp size={24} />
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
-                                7th Pay Commission Scale Viewer
-                            </h1>
+                {/* Compact Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <TrendingUp size={18} />
                         </div>
-                        <p className="text-sm text-slate-500 font-medium">
-                            महाराष्ट्र शासन ७ वा वेतन आयोग वेतन मॅट्रिक्स (स्तर एस-१ ते एस-३१) • ४० वर्षांचे वेतनवाढ विश्लेषण
-                        </p>
+                        <h1 className="text-lg sm:text-xl font-extrabold text-slate-800 tracking-tight">
+                            7th Pay Commission Scale Viewer
+                        </h1>
                     </div>
 
                     <Button
                         type="button"
                         onClick={() => window.print()}
                         variant="outline"
-                        className="flex items-center gap-2 border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold rounded-xl text-sm h-11 px-4 cursor-pointer"
+                        size="sm"
+                        className="flex items-center gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
                     >
-                        <Printer size={16} />
+                        <Printer size={14} />
                         Print Scale Matrix
                     </Button>
                 </div>
