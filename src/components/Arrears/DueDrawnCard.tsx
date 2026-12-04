@@ -3,7 +3,7 @@
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Landmark, TrendingDown, Trash2 } from "lucide-react";
+import { Landmark, TrendingDown, Trash2, PauseCircle } from "lucide-react";
 import ComponentInputGroup from './ComponentInputGroup';
 import { DateInput } from "@/components/ui/date-input";
 import { getMaharashtraDARate, getMaharashtraHRARate } from '@/utils/arrearsCalculations';
@@ -26,6 +26,12 @@ interface DueDrawnProps {
     includeTA?: boolean;
     includeHRA?: boolean;
     includeDA?: boolean;
+    incrementMonth?: string;
+    incrementEnabled?: boolean;
+    pauseIncrement?: boolean;
+    pauseFrom?: string;
+    pauseTo?: string;
+    onToggleChange?: (key: string, val: any) => void;
 }
 
 const DueDrawnCard: React.FC<DueDrawnProps> = ({ 
@@ -45,7 +51,13 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
     removePeriod,
     includeTA = true,
     includeHRA = true,
-    includeDA = true
+    includeDA = true,
+    incrementMonth = 'July',
+    incrementEnabled = true,
+    pauseIncrement = false,
+    pauseFrom = '',
+    pauseTo = '',
+    onToggleChange
 }) => {
     const isDue = type === 'due';
     const Icon = isDue ? Landmark : TrendingDown;
@@ -108,6 +120,72 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                     isAutoDA={false}
                     isAutoHRA={false}
                 />
+
+                {/* Annual Increment & Pause Control for Due/Drawn */}
+                {incrementMonth !== 'None' && onToggleChange && (
+                    <div className={`rounded-lg border p-3 space-y-2.5 ${isDue ? 'bg-emerald-50/40 border-emerald-200' : 'bg-orange-50/40 border-orange-200'}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={incrementEnabled}
+                                    onChange={(e) => onToggleChange(`${type}IncrementEnabled`, e.target.checked)}
+                                    className={`w-4 h-4 rounded cursor-pointer ${isDue ? 'accent-emerald-600' : 'accent-orange-600'}`}
+                                />
+                                <span>Annual Increment ({incrementMonth})</span>
+                                {!incrementEnabled && (
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
+                                        Constant Pay
+                                    </span>
+                                )}
+                            </label>
+
+                            {incrementEnabled && (
+                                <label className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-md border cursor-pointer select-none transition-colors ${
+                                    pauseIncrement
+                                        ? 'bg-amber-100 text-amber-900 border-amber-300'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                }`}>
+                                    <input
+                                        type="checkbox"
+                                        checked={pauseIncrement}
+                                        onChange={(e) => onToggleChange(`${type}PauseIncrement`, e.target.checked)}
+                                        className="w-3.5 h-3.5 accent-amber-600 cursor-pointer"
+                                    />
+                                    <PauseCircle size={13} className={pauseIncrement ? 'text-amber-700' : 'text-slate-400'} />
+                                    <span>{pauseIncrement ? 'Increment Paused' : 'Pause Increment'}</span>
+                                </label>
+                            )}
+                        </div>
+
+                        {incrementEnabled && pauseIncrement && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-amber-200/70">
+                                <div>
+                                    <label className="text-[10px] font-semibold text-amber-900 block mb-1">
+                                        Pause From (रोखलेला दिनांक)
+                                    </label>
+                                    <DateInput
+                                        value={pauseFrom}
+                                        onChange={(e) => onToggleChange(`${type}PauseFrom`, e.target.value)}
+                                        placeholder="DD/MM/YYYY"
+                                        className="bg-white border-amber-300 text-xs md:text-xs font-medium pl-2.5 pr-8 py-1 h-8"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-semibold text-amber-900 block mb-1">
+                                        Pause To / Release (मोकळा दिनांक)
+                                    </label>
+                                    <DateInput
+                                        value={pauseTo}
+                                        onChange={(e) => onToggleChange(`${type}PauseTo`, e.target.value)}
+                                        placeholder="DD/MM/YYYY (Optional)"
+                                        className="bg-white border-amber-300 text-xs md:text-xs font-medium pl-2.5 pr-8 py-1 h-8"
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
                 
                 {includeDA && (
                     <ComponentInputGroup 
@@ -190,18 +268,34 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                         </div>
                         {promotionPeriods.map((period, idx) => (
                             <div key={idx} className={`p-3 bg-gray-50 border rounded-lg space-y-2 ${isDue ? 'border-emerald-200' : 'border-orange-200'} transition-all`}>
-                                <div className="flex items-center justify-between">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <span className="text-xs font-bold text-gray-500">Period #{idx + 1}</span>
-                                    {removePeriod && (
-                                        <button
-                                            type="button"
-                                            onClick={() => removePeriod(type, idx)}
-                                            className="text-red-400 hover:text-red-600 p-1 transition-colors cursor-pointer"
-                                            title="Delete period"
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    )}
+                                    <div className="flex items-center gap-2">
+                                        <label className={`flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded border cursor-pointer select-none transition-colors ${
+                                            period.pauseIncrement
+                                                ? 'bg-amber-100 text-amber-900 border-amber-300'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                        }`}>
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(period.pauseIncrement)}
+                                                onChange={(e) => updatePromotionPeriod(type, idx, 'pauseIncrement', e.target.checked)}
+                                                className="w-3 h-3 accent-amber-600 cursor-pointer"
+                                            />
+                                            <PauseCircle size={12} className={period.pauseIncrement ? 'text-amber-700' : 'text-slate-400'} />
+                                            <span>{period.pauseIncrement ? 'Increment Paused' : 'Pause Increment'}</span>
+                                        </label>
+                                        {removePeriod && (
+                                            <button
+                                                type="button"
+                                                onClick={() => removePeriod(type, idx)}
+                                                className="text-red-400 hover:text-red-600 p-1 transition-colors cursor-pointer"
+                                                title="Delete period"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                                     <div className="col-span-2 sm:col-span-3">

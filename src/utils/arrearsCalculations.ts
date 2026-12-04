@@ -364,6 +364,29 @@ export const calculateArrearsLogic = (params: any) => {
             runningDrawnPay = parseFloat(drawnStartEntry.amount);
         }
 
+        // Active Promotion Lookups for allowance & increment pause overrides
+        const activeDuePromotion = getActivePromotionForDate(duePromotionPeriods, startDateStr);
+        const activeDrawnPromotion = getActivePromotionForDate(drawnPromotionPeriods, startDateStr);
+
+        // Helper to check if annual increment is disabled or paused on a given side/date
+        const isIncPaused = (side: 'due' | 'drawn', activePromo: any): boolean => {
+            if (side === 'due' && toggles.dueIncrementEnabled === false) return true;
+            if (side === 'drawn' && toggles.drawnIncrementEnabled === false) return true;
+            if (activePromo?.pauseIncrement) return true;
+
+            const isPaused = side === 'due' ? toggles.duePauseIncrement : toggles.drawnPauseIncrement;
+            if (isPaused) {
+                const rawFrom = side === 'due' ? toggles.duePauseFrom : toggles.drawnPauseFrom;
+                const rawTo = side === 'due' ? toggles.duePauseTo : toggles.drawnPauseTo;
+                const pFrom = normalizeDateStr(rawFrom);
+                const pTo = normalizeDateStr(rawTo);
+                if ((!pFrom || startDateStr >= pFrom) && (!pTo || startDateStr <= pTo)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
         // Annual Increment Check
         // Granted on Day 1 of the designated increment month (once per calendar year)
         const isJanInc = basicInfo.incrementMonth === 'January' && month === 1;
@@ -373,13 +396,22 @@ export const calculateArrearsLogic = (params: any) => {
 
         let isIncrementApplies = false;
         if (index > 0 && (isJanInc || isJulyInc || isBothInc) && lastIncrementKey !== incKey && period.startDay === 1) {
-            const incrementAmt = Math.round((runningPay * 0.03) / 100) * 100;
-            runningPay += incrementAmt;
+            let dueIncApplied = false;
+            let drawnIncApplied = false;
 
-            const drawnIncrementAmt = Math.round((runningDrawnPay * 0.03) / 100) * 100;
-            runningDrawnPay += drawnIncrementAmt;
+            if (!isIncPaused('due', activeDuePromotion)) {
+                const incrementAmt = Math.round((runningPay * 0.03) / 100) * 100;
+                runningPay += incrementAmt;
+                dueIncApplied = true;
+            }
 
-            isIncrementApplies = true;
+            if (!isIncPaused('drawn', activeDrawnPromotion)) {
+                const drawnIncrementAmt = Math.round((runningDrawnPay * 0.03) / 100) * 100;
+                runningDrawnPay += drawnIncrementAmt;
+                drawnIncApplied = true;
+            }
+
+            isIncrementApplies = dueIncApplied || drawnIncApplied;
             lastIncrementKey = incKey;
         }
 
@@ -394,10 +426,6 @@ export const calculateArrearsLogic = (params: any) => {
         if (drawnPromoEntry && parseFloat(drawnPromoEntry.pay) > 0) {
             runningDrawnPay = parseFloat(drawnPromoEntry.pay);
         }
-
-        // Active Promotion Lookups for allowance overrides
-        const activeDuePromotion = getActivePromotionForDate(duePromotionPeriods, startDateStr);
-        const activeDrawnPromotion = getActivePromotionForDate(drawnPromotionPeriods, startDateStr);
 
         // Due Pro-rata / Full Pay
         const dueMonthlyPay = runningPay;

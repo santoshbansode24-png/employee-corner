@@ -32,7 +32,15 @@ export default function ArrearsPage() {
         promotionEnabled: false,
         includeTA: true,
         includeHRA: true,
-        includeDA: true
+        includeDA: true,
+        dueIncrementEnabled: true,
+        duePauseIncrement: false,
+        duePauseFrom: '',
+        duePauseTo: '',
+        drawnIncrementEnabled: true,
+        drawnPauseIncrement: false,
+        drawnPauseFrom: '',
+        drawnPauseTo: ''
     });
 
     const [dueComponents, setDueComponents] = useState<any>({ 
@@ -59,7 +67,7 @@ export default function ArrearsPage() {
         setBasicInfo(prev => ({ ...prev, [key]: val }));
     }, []);
 
-    const handleToggleChange = useCallback((key: string, val: boolean) => {
+    const handleToggleChange = useCallback((key: string, val: any) => {
         setToggles(prev => ({ ...prev, [key]: val }));
     }, []);
 
@@ -91,7 +99,7 @@ export default function ArrearsPage() {
     }, []);
 
     const handleAddPeriod = useCallback((type: string) => {
-        const newPeriod = { from: '', pay: 0, daRate: 0, hraRate: 0, hraCity: '', ta: 0, custom: {} };
+        const newPeriod = { from: '', pay: 0, daRate: 0, hraRate: 0, hraCity: '', ta: 0, pauseIncrement: false, custom: {} };
         if (type === 'due') {
             setDuePromotionPeriods(prev => [...prev, newPeriod]);
         } else {
@@ -153,7 +161,15 @@ export default function ArrearsPage() {
             promotionEnabled: false,
             includeTA: true,
             includeHRA: true,
-            includeDA: true
+            includeDA: true,
+            dueIncrementEnabled: true,
+            duePauseIncrement: false,
+            duePauseFrom: '',
+            duePauseTo: '',
+            drawnIncrementEnabled: true,
+            drawnPauseIncrement: false,
+            drawnPauseFrom: '',
+            drawnPauseTo: ''
         });
     }, []);
 
@@ -255,6 +271,12 @@ export default function ArrearsPage() {
                         includeTA={toggles.includeTA}
                         includeHRA={toggles.includeHRA}
                         includeDA={toggles.includeDA}
+                        incrementMonth={basicInfo.incrementMonth}
+                        incrementEnabled={toggles.dueIncrementEnabled}
+                        pauseIncrement={toggles.duePauseIncrement}
+                        pauseFrom={toggles.duePauseFrom}
+                        pauseTo={toggles.duePauseTo}
+                        onToggleChange={handleToggleChange}
                     />
 
                     <DueDrawnCard 
@@ -275,6 +297,12 @@ export default function ArrearsPage() {
                         includeTA={toggles.includeTA}
                         includeHRA={toggles.includeHRA}
                         includeDA={toggles.includeDA}
+                        incrementMonth={basicInfo.incrementMonth}
+                        incrementEnabled={toggles.drawnIncrementEnabled}
+                        pauseIncrement={toggles.drawnPauseIncrement}
+                        pauseFrom={toggles.drawnPauseFrom}
+                        pauseTo={toggles.drawnPauseTo}
+                        onToggleChange={handleToggleChange}
                     />
                 </div>
 
