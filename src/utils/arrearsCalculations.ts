@@ -492,7 +492,7 @@ export const calculateArrearsLogic = (params: any) => {
         let dueTA = 0;
         if (includeTA) {
             let baseDueTA = getValueForMonth(dueComponents.ta, month, year) || 0;
-            if (activeDuePromotion && activeDuePromotion.ta !== undefined && activeDuePromotion.ta !== '' && parseFloat(activeDuePromotion.ta) > 0) {
+            if (activeDuePromotion && activeDuePromotion.ta !== undefined && activeDuePromotion.ta !== '' && activeDuePromotion.ta !== null && !isNaN(parseFloat(activeDuePromotion.ta)) && parseFloat(activeDuePromotion.ta) >= 0) {
                 baseDueTA = parseFloat(activeDuePromotion.ta);
             }
             dueTA = isFullMonth ? baseDueTA : Math.round((baseDueTA * days) / totalDaysInMonth);
@@ -551,7 +551,7 @@ export const calculateArrearsLogic = (params: any) => {
         let drawnTA = 0;
         if (includeTA) {
             let baseDrawnTA = getValueForMonth(drawnComponents.ta, month, year) || 0;
-            if (activeDrawnPromotion && activeDrawnPromotion.ta !== undefined && activeDrawnPromotion.ta !== '' && parseFloat(activeDrawnPromotion.ta) > 0) {
+            if (activeDrawnPromotion && activeDrawnPromotion.ta !== undefined && activeDrawnPromotion.ta !== '' && activeDrawnPromotion.ta !== null && !isNaN(parseFloat(activeDrawnPromotion.ta)) && parseFloat(activeDrawnPromotion.ta) >= 0) {
                 baseDrawnTA = parseFloat(activeDrawnPromotion.ta);
             }
             drawnTA = isFullMonth ? baseDrawnTA : Math.round((baseDrawnTA * days) / totalDaysInMonth);

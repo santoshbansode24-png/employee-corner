@@ -311,8 +311,8 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                         <input 
                                             type="number" 
                                             placeholder="Basic Pay" 
-                                            value={period.pay || ''} 
-                                            onChange={(e) => updatePromotionPeriod(type, idx, 'pay', Number(e.target.value))} 
+                                            value={period.pay ?? ''} 
+                                            onChange={(e) => updatePromotionPeriod(type, idx, 'pay', e.target.value === '' ? '' : Number(e.target.value))} 
                                             className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                         />
                                     </div>
@@ -322,8 +322,8 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                             <input 
                                                 type="number" 
                                                 placeholder="DA %" 
-                                                value={period.daRate || ''} 
-                                                onChange={(e) => updatePromotionPeriod(type, idx, 'daRate', Number(e.target.value))} 
+                                                value={period.daRate ?? ''} 
+                                                onChange={(e) => updatePromotionPeriod(type, idx, 'daRate', e.target.value === '' ? '' : Number(e.target.value))} 
                                                 className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                             />
                                         </div>
@@ -349,8 +349,9 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                             <input 
                                                 type="number" 
                                                 placeholder="TA" 
-                                                value={period.ta || ''} 
-                                                onChange={(e) => updatePromotionPeriod(type, idx, 'ta', Number(e.target.value))} 
+                                                min={0}
+                                                value={period.ta ?? ''} 
+                                                onChange={(e) => updatePromotionPeriod(type, idx, 'ta', e.target.value === '' ? '' : Number(e.target.value))} 
                                                 className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                             />
                                         </div>
@@ -361,9 +362,9 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                             <input 
                                                 type="number" 
                                                 placeholder={col.label} 
-                                                value={(period.custom && period.custom[col.id]) || ''} 
+                                                value={period.custom?.[col.id] ?? ''} 
                                                 onChange={(e) => {
-                                                    const updatedCustom = { ...(period.custom || {}), [col.id]: Number(e.target.value) };
+                                                    const updatedCustom = { ...(period.custom || {}), [col.id]: e.target.value === '' ? '' : Number(e.target.value) };
                                                     updatePromotionPeriod(type, idx, 'custom', updatedCustom);
                                                 }} 
                                                 className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
