@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -50,3 +53,13 @@ jobs:
           name: Employee-Corner-2.0-APK
           path: Employee-Corner-2.0.apk
           retention-days: 30
+
+      - name: Publish Direct APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Employee Corner 2.0 Android APK
+          body: Direct 1-click APK download for Employee Corner 2.0
+          files: Employee-Corner-2.0.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
