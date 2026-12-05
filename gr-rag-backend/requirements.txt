@@ -8,5 +8,4 @@ pymupdf==1.25.3
 pytesseract==0.3.13
 Pillow>=11.1.0
 supabase==2.13.0
-google-genai==1.5.0
 slowapi==0.1.9
