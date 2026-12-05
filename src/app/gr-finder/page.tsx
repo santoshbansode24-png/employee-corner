@@ -159,7 +159,7 @@ export default function RuleAndDocumentFinderPage() {
                 setUploadNotice({ type: "error", text: data.detail || data.error || "PDF upload failed." });
                 return;
             }
-            setUploadNotice({ type: "success", text: `Added "${file.name}" to Shared Document Pocket — ready to search.` });
+            setUploadNotice({ type: "success", text: `Added "${file.name}" — ready to search anytime.` });
             fetchVaultDocs();
         } catch {
             setUploadNotice({ type: "error", text: "Network error while uploading PDF." });
@@ -187,7 +187,7 @@ export default function RuleAndDocumentFinderPage() {
                 setUploadNotice({ type: "error", text: data.detail || data.error || "Could not add link." });
                 return;
             }
-            setUploadNotice({ type: "success", text: data.message || "Added to Shared Document Pocket — ready to search." });
+            setUploadNotice({ type: "success", text: data.message || "Added — ready to search anytime." });
             setLinkUrl("");
             setShowLinkInput(false);
             fetchVaultDocs();
@@ -297,7 +297,7 @@ export default function RuleAndDocumentFinderPage() {
                                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-full">
                                     <Sparkles size={12} />
                                     <span>
-                                        Searching all {vaultDocs.length} {vaultDocs.length === 1 ? "document" : "documents"} in Shared Document Pocket
+                                        Searching across {vaultDocs.length} uploaded {vaultDocs.length === 1 ? "document" : "documents"} (अपलोड केलेल्या दस्तऐवजांमधून शोध)
                                     </span>
                                 </div>
                             )}
@@ -560,17 +560,20 @@ export default function RuleAndDocumentFinderPage() {
                     </Card>
                 )}
 
-                {/* 4. Compact Shared Document Pocket Upload Card */}
+                {/* 4. Compact Upload Important Document Card */}
                 <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
                     <CardContent className="p-4 sm:p-5 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                                    <FolderOpen size={17} className="text-emerald-600" />
-                                    Shared Document Pocket ({vaultDocs.length})
+                                    <FolderOpen size={17} className="text-emerald-600 shrink-0" />
+                                    <span>Upload Your Important Document for Future Use ({vaultDocs.length})</span>
                                 </h2>
+                                <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+                                    भविष्यातील वापरासाठी तुमचा महत्त्वाचा दस्तऐवज अपलोड करा
+                                </p>
                                 <p className="text-[11px] text-slate-500 mt-0.5">
-                                    Public library: Any PDF or link added here can be searched and downloaded by everyone (do not upload personal files).
+                                    Any PDF or link added here can be searched and downloaded anytime (do not upload personal files).
                                 </p>
                             </div>
                             <div className="flex items-center gap-2">
