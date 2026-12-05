@@ -28,6 +28,7 @@ interface Citation {
     page_number: number;
     source_url: string;
     download_url?: string;
+    document_date?: string | null;
 }
 
 interface GroupedCitation {
@@ -36,6 +37,7 @@ interface GroupedCitation {
     primaryPage: number;
     source_url: string;
     download_url: string;
+    document_date?: string | null;
 }
 
 interface QueryResult {
@@ -226,6 +228,7 @@ export default function RuleAndDocumentFinderPage() {
                     primaryPage: cit.page_number,
                     source_url: cit.source_url || "",
                     download_url: cit.download_url || cit.source_url || "",
+                    document_date: cit.document_date || null,
                 });
             }
         }
@@ -274,7 +277,51 @@ export default function RuleAndDocumentFinderPage() {
                     className="hidden"
                 />
 
-                {/* 2. Focused Search Bar + Scope Indicator */}
+                {/* 2. Upload Your Important Document for Future Use (Above Search) */}
+                <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
+                    <CardContent className="p-4 sm:p-5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                                    <FolderOpen size={17} className="text-emerald-600 shrink-0" />
+                                    <span>Upload Your Important Document for Future Use ({vaultDocs.length})</span>
+                                </h2>
+                                <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+                                    भविष्यातील वापरासाठी तुमचा महत्त्वाचा दस्तऐवज अपलोड करा
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                    Any PDF or link added here can be searched and downloaded anytime (do not upload personal files).
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={isUploading}
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer flex items-center gap-1"
+                                >
+                                    <FileUp size={13} />
+                                    + Upload PDF
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setShowLinkInput((prev) => !prev);
+                                    }}
+                                    className="h-8 px-3 rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold text-xs cursor-pointer flex items-center gap-1"
+                                >
+                                    <Link2 size={13} />
+                                    + Add Link
+                                </Button>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* 3. Focused Search Bar + Scope Indicator */}
                 <Card className="border-slate-200 shadow-sm rounded-2xl bg-white overflow-visible">
                     <CardContent className="p-3.5 sm:p-4 space-y-3">
                         {/* Scope Pill */}
@@ -513,6 +560,11 @@ export default function RuleAndDocumentFinderPage() {
                                                             <span className="inline-flex items-center text-[11px] font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                                                                 Answer on Page No. {cit.primaryPage}
                                                             </span>
+                                                            {cit.document_date && (
+                                                                <span className="inline-flex items-center text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                                                                    Date: {cit.document_date}
+                                                                </span>
+                                                            )}
                                                             {sortedPages.length > 1 && (
                                                                 <span className="text-[11px] font-semibold text-indigo-700">
                                                                     (All matched pages: {sortedPages.join(", ")})
@@ -560,50 +612,6 @@ export default function RuleAndDocumentFinderPage() {
                     </Card>
                 )}
 
-                {/* 4. Compact Upload Important Document Card */}
-                <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
-                    <CardContent className="p-4 sm:p-5 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                                    <FolderOpen size={17} className="text-emerald-600 shrink-0" />
-                                    <span>Upload Your Important Document for Future Use ({vaultDocs.length})</span>
-                                </h2>
-                                <p className="text-xs font-semibold text-emerald-700 mt-0.5">
-                                    भविष्यातील वापरासाठी तुमचा महत्त्वाचा दस्तऐवज अपलोड करा
-                                </p>
-                                <p className="text-[11px] text-slate-500 mt-0.5">
-                                    Any PDF or link added here can be searched and downloaded anytime (do not upload personal files).
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    disabled={isUploading}
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer flex items-center gap-1"
-                                >
-                                    <FileUp size={13} />
-                                    + Upload PDF
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                        setShowLinkInput(true);
-                                        searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                                    }}
-                                    className="h-8 px-3 rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold text-xs cursor-pointer flex items-center gap-1"
-                                >
-                                    <Link2 size={13} />
-                                    + Add Link
-                                </Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
             </div>
         </div>
     );

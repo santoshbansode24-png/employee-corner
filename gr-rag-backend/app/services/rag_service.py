@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -73,6 +74,16 @@ class RagService:
                 return by_url.data[0]
         return None
 
+    @staticmethod
+    def _infer_document_date(title: str, explicit_date: str | None = None) -> str | None:
+        if explicit_date:
+            return explicit_date
+        # Infer year from title or GR code (e.g. 2024, 2025, 2026) when explicit date is omitted
+        match = re.search(r"\b(19\d{2}|20[0-3]\d)\b", title)
+        if match:
+            return f"{match.group(1)}-01-01"
+        return None
+
     def index_pdf_bytes(
         self,
         pdf_bytes: bytes,
@@ -80,6 +91,7 @@ class RagService:
         source_url: str | None = None,
         department: str = "General Administration",
         category: str = "GR",
+        document_date: str | None = None,
         is_verified: bool = False,
         max_pages: int | None = None,
     ) -> dict[str, Any]:
@@ -122,6 +134,7 @@ class RagService:
 
         # Ensure every PDF has a 1-click downloadable link (use Supabase Storage if no URL provided)
         stored_url = clean_url or self._upload_pdf_to_storage(sha_hash, pdf_bytes)
+        resolved_date = self._infer_document_date(title, document_date)
 
         doc_insert = (
             self.supabase.table("documents")
@@ -132,6 +145,7 @@ class RagService:
                     "source_url": stored_url,
                     "department": department,
                     "category": category,
+                    "document_date": resolved_date,
                     "is_verified": is_verified,
                     "ocr_used": any_ocr,
                     "page_count": total_pages,
@@ -235,6 +249,7 @@ class RagService:
         title: str | None = None,
         department: str = "General Administration",
         category: str = "GR",
+        document_date: str | None = None,
         is_admin: bool = False,
     ) -> dict[str, Any]:
         clean_url = normalize_url(url)
@@ -268,6 +283,7 @@ class RagService:
                 source_url=clean_url,
                 department=department,
                 category=category,
+                document_date=document_date,
                 is_verified=verified,
                 max_pages=max_pages,
             )
@@ -418,6 +434,7 @@ class RagService:
                     "page_number": c["page_number"],
                     "source_url": raw_url,
                     "download_url": convert_google_drive_url(raw_url) if raw_url else "",
+                    "document_date": c.get("document_date"),
                     "department": c.get("department"),
                     "category": c.get("category"),
                 }

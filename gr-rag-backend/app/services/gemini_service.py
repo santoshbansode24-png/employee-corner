@@ -54,6 +54,7 @@ class GeminiService:
             context_blocks.append(
                 f"--- Context Chunk {idx} ---\n"
                 f"Document Name: {chunk['document_title']}\n"
+                f"Document Date: {chunk.get('document_date') or 'Not specified'}\n"
                 f"Page Number: {chunk['page_number']}\n"
                 f"Source Link: {source_url}\n"
                 f"Department/Category: {chunk.get('department', '')} / {chunk.get('category', '')}\n"

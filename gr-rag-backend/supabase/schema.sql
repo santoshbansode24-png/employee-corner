@@ -14,9 +14,12 @@ create table if not exists public.documents (
     is_verified boolean not null default false,
     ocr_used boolean not null default false,
     page_count integer not null default 0,
+    document_date date,
     upload_date date not null default current_date,
     created_at timestamptz not null default now()
 );
+
+alter table public.documents add column if not exists document_date date;
 
 create index if not exists idx_documents_sha256 on public.documents (sha256_hash);
 create index if not exists idx_documents_source_url on public.documents (source_url);
@@ -96,6 +99,7 @@ returns table (
     source_url text,
     department text,
     category text,
+    document_date date,
     page_number integer,
     content text,
     rrf_score float
@@ -145,12 +149,14 @@ as $$
         coalesce(d.source_url, '') as source_url,
         d.department,
         d.category,
+        d.document_date,
         dc.page_number,
         dc.content,
-        fused.score as rrf_score
+        -- Gentle recency boost so newer circulars/GRs rank above older superseded ones
+        fused.score + coalesce((extract(year from d.document_date) - 2000) * 0.0002, 0.0) as rrf_score
     from fused
     join public.document_chunks dc on dc.id = fused.id
     join public.documents d on d.id = dc.document_id
-    order by fused.score desc
+    order by rrf_score desc
     limit match_count;
 $$;

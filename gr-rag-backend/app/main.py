@@ -133,6 +133,7 @@ async def admin_upload_pdf(
     source_url: str | None = Form(default=None),
     department: str = Form("General Administration"),
     category: str = Form("GR"),
+    document_date: str | None = Form(default=None),
 ) -> dict:
     verify_admin(x_admin_key)
     pdf_bytes = await file.read()
@@ -146,6 +147,7 @@ async def admin_upload_pdf(
         source_url=source_url,
         department=department,
         category=category,
+        document_date=document_date,
         is_verified=True,
         max_pages=None,
     )
