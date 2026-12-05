@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const getBackendUrl = () => process.env.GR_RAG_API_URL?.replace(/\/+$/, "") || "";
+const getBackendUrl = () => {
+    const raw = process.env.GR_RAG_API_URL?.trim().replace(/\/+$/, "") || "";
+    if (!raw) return "";
+    return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+};
 
 export async function GET() {
     const backendUrl = getBackendUrl();
