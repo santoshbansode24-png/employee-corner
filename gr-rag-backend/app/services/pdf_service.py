@@ -193,3 +193,14 @@ def extract_pages_from_pdf(pdf_bytes: bytes, max_pages: int | None = None) -> tu
 
     doc.close()
     return pages, total_pages, any_ocr
+
+
+def compress_pdf_bytes(pdf_bytes: bytes) -> bytes:
+    """Losslessly compress PDF streams and remove unused objects to save storage."""
+    try:
+        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        compressed = doc.tobytes(garbage=4, deflate=True)
+        doc.close()
+        return compressed if 0 < len(compressed) < len(pdf_bytes) else pdf_bytes
+    except Exception:
+        return pdf_bytes

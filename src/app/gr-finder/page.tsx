@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
     CheckCircle2,
     Download,
     FileText,
+    FolderLock,
 } from "lucide-react";
 
 interface Citation {
@@ -24,6 +25,16 @@ interface Citation {
     page_number: number;
     source_url: string;
     download_url?: string;
+}
+
+interface VaultDocument {
+    id: string;
+    title: string;
+    source_url: string | null;
+    download_url?: string;
+    department: string;
+    page_count: number;
+    upload_date: string;
 }
 
 interface GroupedCitation {
@@ -40,6 +51,10 @@ interface QueryResult {
 }
 
 export default function GrRuleFinderPage() {
+    const [showVault, setShowVault] = useState(false);
+    const [vaultDocs, setVaultDocs] = useState<VaultDocument[]>([]);
+    const [selectedDoc, setSelectedDoc] = useState<VaultDocument | null>(null);
+
     const [query, setQuery] = useState("");
     const [isSearching, setIsSearching] = useState(false);
     const [result, setResult] = useState<QueryResult | null>(null);
@@ -52,6 +67,24 @@ export default function GrRuleFinderPage() {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadNotice, setUploadNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const fetchVaultDocs = async (signal?: AbortSignal) => {
+        try {
+            const res = await fetch("/api/gr-finder", { signal });
+            const data = await res.json();
+            if (Array.isArray(data.documents)) {
+                setVaultDocs(data.documents);
+            }
+        } catch {
+            // Keep UI responsive even if vault list fails or aborts
+        }
+    };
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchVaultDocs(controller.signal);
+        return () => controller.abort();
+    }, []);
 
     const handleSearch = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
@@ -72,7 +105,11 @@ export default function GrRuleFinderPage() {
             const res = await fetch("/api/gr-finder", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "query", query: text }),
+                body: JSON.stringify({
+                    action: "query",
+                    query: text,
+                    document_id: selectedDoc?.id,
+                }),
             });
             const data = await res.json();
             if (!res.ok) {
@@ -110,7 +147,8 @@ export default function GrRuleFinderPage() {
                 setUploadNotice({ type: "error", text: data.detail || data.error || "PDF upload failed." });
                 return;
             }
-            setUploadNotice({ type: "success", text: `Added "${file.name}" — you can ask questions about it now.` });
+            setUploadNotice({ type: "success", text: `Added "${file.name}" to GR Pocket Vault — ready to search.` });
+            fetchVaultDocs();
         } catch {
             setUploadNotice({ type: "error", text: "Network error while uploading PDF." });
         } finally {
@@ -137,9 +175,10 @@ export default function GrRuleFinderPage() {
                 setUploadNotice({ type: "error", text: data.detail || data.error || "Could not add link." });
                 return;
             }
-            setUploadNotice({ type: "success", text: data.message || "Link indexed — you can ask questions about it now." });
+            setUploadNotice({ type: "success", text: data.message || "Added to GR Pocket Vault — ready to search." });
             setLinkUrl("");
             setShowLinkInput(false);
+            fetchVaultDocs();
         } catch {
             setUploadNotice({ type: "error", text: "Network error while adding link." });
         } finally {
@@ -195,19 +234,34 @@ export default function GrRuleFinderPage() {
         <div className="min-h-screen bg-slate-50/60 py-5 px-3 sm:px-6 font-sans">
             <div className="max-w-3xl mx-auto space-y-4">
 
-                {/* Simple Header */}
-                <div className="flex items-center gap-3 px-1">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-                        <BookOpenCheck size={19} />
+                {/* Header with Separate GR Pocket Vault Button */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                            <BookOpenCheck size={19} />
+                        </div>
+                        <div>
+                            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                                GR &amp; Rule Finder
+                            </h1>
+                            <p className="text-xs text-slate-500">
+                                Ask any question or tap <strong>+</strong> to add a PDF, website link, or Drive link
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <h1 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                            GR &amp; Rule Finder
-                        </h1>
-                        <p className="text-xs text-slate-500">
-                            Ask any question or tap <strong>+</strong> to add a PDF, website link, or Drive link
-                        </p>
-                    </div>
+
+                    <Button
+                        type="button"
+                        onClick={() => setShowVault((prev) => !prev)}
+                        className={`h-9 px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm ${
+                            showVault
+                                ? "bg-slate-900 hover:bg-slate-800 text-white"
+                                : "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white"
+                        }`}
+                    >
+                        <FolderLock size={14} />
+                        <span>{showVault ? "Back to Search" : `GR Pocket Vault (${vaultDocs.length})`}</span>
+                    </Button>
                 </div>
 
                 {/* Hidden PDF File Input */}
@@ -218,6 +272,121 @@ export default function GrRuleFinderPage() {
                     onChange={handlePdfSelected}
                     className="hidden"
                 />
+
+                {/* Separate GR Pocket Vault View */}
+                {showVault ? (
+                    <Card className="border-emerald-200/80 shadow-sm rounded-2xl bg-white">
+                        <CardContent className="p-4 sm:p-5 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div>
+                                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
+                                        GR Pocket Vault (GR पॉकेट संग्रह)
+                                    </h2>
+                                    <p className="text-[11px] text-slate-500">
+                                        Public Vault: Uploaded GRs are shared with all employees (do not upload personal files).
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        disabled={isUploading}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer flex items-center gap-1"
+                                    >
+                                        <FileUp size={13} />
+                                        + Upload PDF
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setShowVault(false);
+                                            setShowLinkInput(true);
+                                        }}
+                                        className="h-8 px-3 rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold text-xs cursor-pointer flex items-center gap-1"
+                                    >
+                                        <Link2 size={13} />
+                                        + Add Link
+                                    </Button>
+                                </div>
+                            </div>
+
+                            {vaultDocs.length === 0 ? (
+                                <div className="text-center py-8 text-xs sm:text-sm text-slate-500">
+                                    No documents in GR Pocket Vault yet. Upload a PDF or add a link!
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    {vaultDocs.map((doc) => {
+                                        const dlUrl = doc.download_url || doc.source_url || "";
+                                        return (
+                                            <div
+                                                key={doc.id}
+                                                className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                            >
+                                                <div className="min-w-0 space-y-0.5">
+                                                    <div className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                                                        <FileText size={14} className="text-indigo-600 shrink-0" />
+                                                        <span className="truncate">{doc.title}</span>
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-500 font-medium">
+                                                        {doc.page_count} {doc.page_count === 1 ? "page" : "pages"} • Added {doc.upload_date}
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setSelectedDoc(doc);
+                                                            setShowVault(false);
+                                                            setResult(null);
+                                                        }}
+                                                        className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer"
+                                                    >
+                                                        Ask This Doc
+                                                    </Button>
+                                                    {dlUrl && (
+                                                        <a
+                                                            href={dlUrl}
+                                                            download
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs"
+                                                        >
+                                                            <Download size={13} />
+                                                            Download
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                ) : (
+                <>
+                {/* Selected Single-Document Filter Pill */}
+                {selectedDoc && (
+                    <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2 rounded-xl text-xs font-bold">
+                        <span className="truncate">
+                            Searching strictly inside: <span className="font-extrabold">{selectedDoc.title}</span>
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => setSelectedDoc(null)}
+                            className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-950 cursor-pointer shrink-0"
+                        >
+                            <X size={14} />
+                            All Docs
+                        </button>
+                    </div>
+                )}
 
                 {/* Simple Search Bar with + Button & Search Button */}
                 <Card className="border-slate-200 shadow-sm rounded-2xl bg-white overflow-visible">
@@ -442,6 +611,8 @@ export default function GrRuleFinderPage() {
                             )}
                         </CardContent>
                     </Card>
+                )}
+                </>
                 )}
             </div>
         </div>

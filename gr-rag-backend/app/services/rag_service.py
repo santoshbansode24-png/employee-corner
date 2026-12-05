@@ -6,6 +6,7 @@ from supabase import Client, create_client
 from app.config import settings
 from app.services.gemini_service import gemini_service
 from app.services.pdf_service import (
+    compress_pdf_bytes,
     convert_google_drive_url,
     crawl_pdf_links,
     extract_pages_from_pdf,
@@ -31,7 +32,7 @@ class RagService:
         self.supabase: Client = create_client(settings.supabase_url, settings.supabase_service_role_key)
 
     def _upload_pdf_to_storage(self, sha_hash: str, pdf_bytes: bytes) -> str | None:
-        """Upload PDF once to Supabase Storage (1 GB free) for 1-click download."""
+        """Compress and upload PDF once to Supabase Storage (1 GB free) for 1-click download."""
         path = f"{sha_hash}.pdf"
         try:
             try:
@@ -39,9 +40,10 @@ class RagService:
             except Exception:
                 pass  # Bucket already exists
 
+            optimized_bytes = compress_pdf_bytes(pdf_bytes)
             self.supabase.storage.from_(self.BUCKET_NAME).upload(
                 path=path,
-                file=pdf_bytes,
+                file=optimized_bytes,
                 file_options={"content-type": "application/pdf", "upsert": "true"},
             )
             return self.supabase.storage.from_(self.BUCKET_NAME).get_public_url(path)
@@ -337,57 +339,64 @@ class RagService:
                 results.append({"url": item["url"], "status": "error", "error": str(exc)})
         return {"discovered": len(links), "results": results}
 
-    def answer_query(self, raw_query: str, only_verified: bool = False) -> dict[str, Any]:
+    def answer_query(
+        self,
+        raw_query: str,
+        only_verified: bool = False,
+        document_id: str | None = None,
+    ) -> dict[str, Any]:
         clean_query = normalize_digits_and_whitespace(raw_query)
         norm_key = normalize_query(clean_query)
 
-        # 1. Exact query_cache check (0 embedding + 0 LLM tokens)
-        exact_cache = (
-            self.supabase.table("query_cache")
-            .select("id,answer,citations,hit_count,expires_at")
-            .eq("normalized_query", norm_key)
-            .limit(1)
-            .execute()
-        )
-        if exact_cache.data:
-            row = exact_cache.data[0]
-            if row["expires_at"] > datetime.now(timezone.utc).isoformat():
-                self.supabase.table("query_cache").update({"hit_count": row["hit_count"] + 1}).eq("id", row["id"]).execute()
+        # 1. Exact & semantic query_cache check (only for global queries, 0 LLM tokens)
+        if not document_id:
+            exact_cache = (
+                self.supabase.table("query_cache")
+                .select("id,answer,citations,hit_count,expires_at")
+                .eq("normalized_query", norm_key)
+                .limit(1)
+                .execute()
+            )
+            if exact_cache.data:
+                row = exact_cache.data[0]
+                if row["expires_at"] > datetime.now(timezone.utc).isoformat():
+                    self.supabase.table("query_cache").update({"hit_count": row["hit_count"] + 1}).eq("id", row["id"]).execute()
+                    return {
+                        "answer": row["answer"],
+                        "citations": row["citations"],
+                        "cached": True,
+                        "cache_type": "exact",
+                    }
+
+        query_embedding = gemini_service.embed_query(clean_query)
+        if not document_id:
+            sem_cache = self.supabase.rpc(
+                "match_query_cache",
+                {
+                    "query_embedding": query_embedding,
+                    "similarity_threshold": settings.cache_similarity_threshold,
+                },
+            ).execute()
+            if sem_cache.data:
+                row = sem_cache.data[0]
                 return {
                     "answer": row["answer"],
                     "citations": row["citations"],
                     "cached": True,
-                    "cache_type": "exact",
+                    "cache_type": "semantic",
                 }
 
-        # 2. Semantic query_cache check (> 0.95 cosine similarity, 0 LLM tokens)
-        query_embedding = gemini_service.embed_query(clean_query)
-        sem_cache = self.supabase.rpc(
-            "match_query_cache",
-            {
-                "query_embedding": query_embedding,
-                "similarity_threshold": settings.cache_similarity_threshold,
-            },
-        ).execute()
-        if sem_cache.data:
-            row = sem_cache.data[0]
-            return {
-                "answer": row["answer"],
-                "citations": row["citations"],
-                "cached": True,
-                "cache_type": "semantic",
-            }
-
         # 3. Hybrid Search (Vector + 'simple' FTS via RRF, strictly Top 3-4 chunks)
-        chunks_res = self.supabase.rpc(
-            "hybrid_search_chunks",
-            {
-                "query_text": clean_query,
-                "query_embedding": query_embedding,
-                "match_count": settings.max_context_chunks,
-                "only_verified": only_verified,
-            },
-        ).execute()
+        rpc_params: dict[str, Any] = {
+            "query_text": clean_query,
+            "query_embedding": query_embedding,
+            "match_count": settings.max_context_chunks,
+            "only_verified": only_verified,
+        }
+        if document_id:
+            rpc_params["filter_document_id"] = document_id
+
+        chunks_res = self.supabase.rpc("hybrid_search_chunks", rpc_params).execute()
         chunks = chunks_res.data or []
 
         if not chunks:
@@ -423,8 +432,8 @@ class RagService:
                 seen_keys.add(key)
                 unique_citations.append(cit)
 
-        # 5. Save to query_cache (30-day TTL)
-        if NOT_FOUND_REPLY not in answer:
+        # 5. Save to query_cache (30-day TTL, global queries only)
+        if not document_id and NOT_FOUND_REPLY not in answer:
             expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
             self.supabase.table("query_cache").upsert(
                 {
@@ -444,7 +453,7 @@ class RagService:
             "cache_type": None,
         }
 
-    def list_documents(self, limit: int = 30) -> list[dict[str, Any]]:
+    def list_documents(self, limit: int = 50) -> list[dict[str, Any]]:
         res = (
             self.supabase.table("documents")
             .select("id,title,source_url,department,category,is_verified,page_count,upload_date")
@@ -452,7 +461,11 @@ class RagService:
             .limit(limit)
             .execute()
         )
-        return res.data or []
+        docs = res.data or []
+        for doc in docs:
+            raw_url = doc.get("source_url") or ""
+            doc["download_url"] = convert_google_drive_url(raw_url) if raw_url else ""
+        return docs
 
 
 rag_service = RagService()

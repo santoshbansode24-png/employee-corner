@@ -36,6 +36,7 @@ def verify_admin(x_admin_key: str | None) -> None:
 class QueryRequest(BaseModel):
     query: str = Field(..., min_length=3, max_length=500)
     only_verified: bool = False
+    document_id: str | None = None
 
 
 class SubmitUrlRequest(BaseModel):
@@ -66,7 +67,11 @@ def list_documents() -> dict[str, list]:
 @limiter.limit(settings.rate_limit_query)
 def query_knowledge_base(request: Request, payload: QueryRequest) -> dict:
     try:
-        return rag_service.answer_query(payload.query, only_verified=payload.only_verified)
+        return rag_service.answer_query(
+            payload.query,
+            only_verified=payload.only_verified,
+            document_id=payload.document_id,
+        )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 

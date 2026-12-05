@@ -107,6 +107,7 @@ export async function POST(req: NextRequest) {
             body: JSON.stringify({
                 query: queryText,
                 only_verified: Boolean(body.only_verified),
+                document_id: typeof body?.document_id === "string" && body.document_id ? body.document_id : undefined,
             }),
             signal: AbortSignal.timeout(25000),
         });

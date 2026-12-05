@@ -86,7 +86,8 @@ create or replace function public.hybrid_search_chunks(
     query_embedding vector(768),
     match_count integer default 4,
     only_verified boolean default false,
-    rrf_k integer default 60
+    rrf_k integer default 60,
+    filter_document_id uuid default null
 )
 returns table (
     chunk_id bigint,
@@ -109,6 +110,7 @@ as $$
         from public.document_chunks dc
         join public.documents d on d.id = dc.document_id
         where (not only_verified or d.is_verified = true)
+          and (filter_document_id is null or d.id = filter_document_id)
         order by dc.embedding <=> query_embedding
         limit 20
     ),
@@ -121,6 +123,7 @@ as $$
         from public.document_chunks dc
         join public.documents d on d.id = dc.document_id
         where (not only_verified or d.is_verified = true)
+          and (filter_document_id is null or d.id = filter_document_id)
           and (
               dc.fts @@ plainto_tsquery('simple', query_text)
               or dc.content ilike '%' || query_text || '%'
