@@ -13,7 +13,8 @@ import {
     Menu, 
     X,
     FileImage,
-    Coins
+    Coins,
+    BookOpenCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -30,6 +31,7 @@ const navSections = [
             { name: "Payslip Calculator", href: "/payslip", icon: Calculator },
             { name: "Arrears Statement", href: "/arrears", icon: FileText },
             { name: "Pay Scale Viewer", href: "/payscale", icon: TrendingUp },
+            { name: "GR & Rule Finder", href: "/gr-finder", icon: BookOpenCheck },
             { name: "Pension Calculator", href: "/pension", icon: Landmark },
             { name: "Medical Bill", href: "/medical", icon: FileImage },
         ]

@@ -11,7 +11,8 @@ import {
     Building,
     HeartPulse,
     PiggyBank,
-    Sparkles
+    Sparkles,
+    BookOpenCheck
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -76,6 +77,16 @@ const ALL_TOOLS: ToolItem[] = [
         cardBg: "bg-gradient-to-br from-amber-100/90 via-orange-50 to-yellow-100/90 border-amber-200/90",
         badgeStyle: "bg-white/85 text-amber-700 border-amber-200/80",
         glow: "shadow-[0_8px_20px_-6px_rgba(245,158,11,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(245,158,11,0.4)]"
+    },
+    {
+        name: "GR & Rule Finder",
+        path: "/gr-finder",
+        icon: BookOpenCheck,
+        badge: "AI Search",
+        iconBg: "bg-gradient-to-br from-indigo-500 via-blue-600 to-violet-600 shadow-indigo-500/40",
+        cardBg: "bg-gradient-to-br from-indigo-100/90 via-blue-50 to-violet-100/90 border-indigo-200/90",
+        badgeStyle: "bg-white/85 text-indigo-700 border-indigo-200/80",
+        glow: "shadow-[0_8px_20px_-6px_rgba(99,102,241,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(99,102,241,0.4)]"
     },
     {
         name: "SIP Calculator",

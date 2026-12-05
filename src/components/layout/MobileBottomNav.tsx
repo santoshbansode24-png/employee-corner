@@ -14,6 +14,7 @@ import {
     Coins,
     PiggyBank,
     Building,
+    BookOpenCheck,
     X
 } from "lucide-react";
 
@@ -26,6 +27,7 @@ const PRIMARY_TABS = [
 ];
 
 const MORE_TOOLS = [
+    { name: "GR & Rule Finder", path: "/gr-finder", icon: BookOpenCheck, color: "bg-indigo-600" },
     { name: "Pay Scale", path: "/payscale", icon: TrendingUp, color: "bg-amber-500" },
     { name: "SIP", path: "/financial/sip", icon: Coins, color: "bg-cyan-500" },
     { name: "Fixed Deposit", path: "/financial/fd", icon: PiggyBank, color: "bg-teal-500" },

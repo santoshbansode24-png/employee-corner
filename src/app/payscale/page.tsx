@@ -147,21 +147,21 @@ export default function PayScalePage() {
                     </Button>
                 </div>
 
-                {/* Light Glowing Enter Basic & Find Pay Levels Bar */}
-                <div className="bg-gradient-to-r from-sky-50 via-indigo-50/90 to-emerald-50/80 px-3.5 py-3 sm:px-5 rounded-2xl border border-blue-200/90 border-b-4 border-b-blue-300/90 shadow-[0_8px_24px_-6px_rgba(59,130,246,0.22)] flex flex-col sm:flex-row sm:items-center justify-start gap-2.5 sm:gap-3">
+                {/* Pink Glowing Enter Basic & Find Pay Levels Bar */}
+                <div className="bg-gradient-to-r from-pink-50 via-rose-50/95 to-fuchsia-50/85 px-3.5 py-3 sm:px-5 rounded-2xl border border-pink-200/90 border-b-4 border-b-pink-300/90 shadow-[0_8px_24px_-6px_rgba(236,72,153,0.28)] flex flex-col sm:flex-row sm:items-center justify-start gap-2.5 sm:gap-3">
                     <div className="inline-flex items-center justify-center sm:justify-start gap-2 bg-gradient-to-b from-blue-500 to-indigo-600 text-white px-3.5 py-2 rounded-xl border-b-2 border-b-indigo-800 shadow-[0_4px_14px_-2px_rgba(59,130,246,0.45)] text-xs sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
                         <Search size={15} className="shrink-0 text-blue-100" />
                         <span>Enter Basic &amp; Find Pay Levels</span>
                     </div>
 
                     <div className="relative w-full sm:w-44 shrink-0">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-extrabold text-blue-600">₹</span>
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-extrabold text-pink-600">₹</span>
                         <Input
                             type="number"
                             placeholder="e.g. 32000"
                             value={currentPayInput}
                             onChange={(e) => setCurrentPayInput(e.target.value)}
-                            className="pl-7 bg-white border border-blue-200 ring-2 ring-blue-100/80 focus-visible:ring-emerald-400 focus-visible:border-emerald-400 font-extrabold text-slate-900 placeholder:text-slate-400 text-sm h-10 rounded-xl shadow-sm tabular-nums"
+                            className="pl-7 bg-white border border-pink-200 ring-2 ring-pink-100/80 focus-visible:ring-emerald-400 focus-visible:border-emerald-400 font-extrabold text-slate-900 placeholder:text-slate-400 text-sm h-10 rounded-xl shadow-sm tabular-nums"
                         />
                     </div>
 

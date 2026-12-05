@@ -1,0 +1,316 @@
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
+
+from supabase import Client, create_client
+
+from app.config import settings
+from app.services.gemini_service import gemini_service
+from app.services.pdf_service import (
+    crawl_pdf_links,
+    download_pdf_bytes,
+    extract_pages_from_pdf,
+    is_official_gov_url,
+)
+from app.utils.text_utils import (
+    chunk_text,
+    normalize_digits_and_whitespace,
+    normalize_query,
+    normalize_url,
+    sha256_bytes,
+)
+
+NOT_FOUND_REPLY = "क्षमस्व, उपलब्ध दस्तऐवजांमध्ये या विषयाची माहिती आढळली नाही."
+
+
+class RagService:
+    def __init__(self) -> None:
+        self.supabase: Client = create_client(settings.supabase_url, settings.supabase_service_role_key)
+
+    def _find_existing_document(self, sha_hash: str, source_url: str | None) -> dict[str, Any] | None:
+        by_hash = (
+            self.supabase.table("documents")
+            .select("id,title,source_url,page_count,is_verified")
+            .eq("sha256_hash", sha_hash)
+            .limit(1)
+            .execute()
+        )
+        if by_hash.data:
+            return by_hash.data[0]
+
+        if source_url:
+            by_url = (
+                self.supabase.table("documents")
+                .select("id,title,source_url,page_count,is_verified")
+                .eq("source_url", source_url)
+                .limit(1)
+                .execute()
+            )
+            if by_url.data:
+                return by_url.data[0]
+        return None
+
+    def index_pdf_bytes(
+        self,
+        pdf_bytes: bytes,
+        title: str,
+        source_url: str | None = None,
+        department: str = "General Administration",
+        category: str = "GR",
+        is_verified: bool = False,
+        max_pages: int | None = None,
+    ) -> dict[str, Any]:
+        clean_url = normalize_url(source_url) if source_url else None
+        sha_hash = sha256_bytes(pdf_bytes)
+
+        existing = self._find_existing_document(sha_hash, clean_url)
+        if existing:
+            return {
+                "status": "deduplicated",
+                "message": "Document already indexed in knowledge base (0 embedding tokens used).",
+                "document": existing,
+            }
+
+        pages, total_pages, any_ocr = extract_pages_from_pdf(pdf_bytes, max_pages=max_pages)
+        if not pages:
+            raise ValueError("No readable text could be extracted from the PDF.")
+
+        chunk_records: list[dict[str, Any]] = []
+        for page in pages:
+            page_chunks = chunk_text(page.text, chunk_tokens=650, overlap_tokens=100)
+            for c_idx, content in enumerate(page_chunks):
+                chunk_records.append(
+                    {
+                        "page_number": page.page_number,
+                        "chunk_index": c_idx,
+                        "content": content,
+                    }
+                )
+
+        embeddings = gemini_service.embed_texts(
+            [c["content"] for c in chunk_records],
+            task_type="RETRIEVAL_DOCUMENT",
+        )
+
+        doc_insert = (
+            self.supabase.table("documents")
+            .insert(
+                {
+                    "sha256_hash": sha_hash,
+                    "title": title.strip()[:240],
+                    "source_url": clean_url,
+                    "department": department,
+                    "category": category,
+                    "is_verified": is_verified,
+                    "ocr_used": any_ocr,
+                    "page_count": total_pages,
+                    "upload_date": date.today().isoformat(),
+                }
+            )
+            .execute()
+        )
+        doc_row = doc_insert.data[0]
+        doc_id = doc_row["id"]
+
+        rows_to_insert = [
+            {
+                "document_id": doc_id,
+                "page_number": rec["page_number"],
+                "chunk_index": rec["chunk_index"],
+                "content": rec["content"],
+                "embedding": emb,
+            }
+            for rec, emb in zip(chunk_records, embeddings)
+        ]
+
+        # Insert in batches of 100
+        for i in range(0, len(rows_to_insert), 100):
+            self.supabase.table("document_chunks").insert(rows_to_insert[i : i + 100]).execute()
+
+        return {
+            "status": "indexed",
+            "message": f"Indexed {len(rows_to_insert)} chunks across {total_pages} pages.",
+            "document": doc_row,
+            "chunks_created": len(rows_to_insert),
+        }
+
+    async def index_from_url(
+        self,
+        url: str,
+        title: str | None = None,
+        department: str = "General Administration",
+        category: str = "GR",
+        is_admin: bool = False,
+    ) -> dict[str, Any]:
+        clean_url = normalize_url(url)
+        # Fast URL deduplication before downloading
+        existing = (
+            self.supabase.table("documents")
+            .select("id,title,source_url,page_count,is_verified")
+            .eq("source_url", clean_url)
+            .limit(1)
+            .execute()
+        )
+        if existing.data:
+            return {
+                "status": "deduplicated",
+                "message": "URL already indexed in knowledge base.",
+                "document": existing.data[0],
+            }
+
+        pdf_bytes = await download_pdf_bytes(clean_url)
+        inferred_title = title or clean_url.rsplit("/", 1)[-1].replace(".pdf", "")
+        verified = is_admin or is_official_gov_url(clean_url)
+        max_pages = None if is_admin else settings.max_user_pdf_pages
+
+        from fastapi.concurrency import run_in_threadpool
+
+        return await run_in_threadpool(
+            self.index_pdf_bytes,
+            pdf_bytes=pdf_bytes,
+            title=inferred_title,
+            source_url=clean_url,
+            department=department,
+            category=category,
+            is_verified=verified,
+            max_pages=max_pages,
+        )
+
+    async def crawl_and_index_category(
+        self,
+        category_url: str,
+        department: str = "General Administration",
+        category: str = "GR",
+        max_links: int = 15,
+    ) -> dict[str, Any]:
+        links = await crawl_pdf_links(category_url, max_links=max_links)
+        results: list[dict[str, Any]] = []
+        for item in links:
+            try:
+                res = await self.index_from_url(
+                    url=item["url"],
+                    title=item["title"],
+                    department=department,
+                    category=category,
+                    is_admin=True,
+                )
+                results.append({"url": item["url"], "status": res["status"]})
+            except Exception as exc:
+                results.append({"url": item["url"], "status": "error", "error": str(exc)})
+        return {"discovered": len(links), "results": results}
+
+    def answer_query(self, raw_query: str, only_verified: bool = False) -> dict[str, Any]:
+        clean_query = normalize_digits_and_whitespace(raw_query)
+        norm_key = normalize_query(clean_query)
+
+        # 1. Exact query_cache check (0 embedding + 0 LLM tokens)
+        exact_cache = (
+            self.supabase.table("query_cache")
+            .select("id,answer,citations,hit_count,expires_at")
+            .eq("normalized_query", norm_key)
+            .limit(1)
+            .execute()
+        )
+        if exact_cache.data:
+            row = exact_cache.data[0]
+            if row["expires_at"] > datetime.now(timezone.utc).isoformat():
+                self.supabase.table("query_cache").update({"hit_count": row["hit_count"] + 1}).eq("id", row["id"]).execute()
+                return {
+                    "answer": row["answer"],
+                    "citations": row["citations"],
+                    "cached": True,
+                    "cache_type": "exact",
+                }
+
+        # 2. Semantic query_cache check (> 0.95 cosine similarity, 0 LLM tokens)
+        query_embedding = gemini_service.embed_query(clean_query)
+        sem_cache = self.supabase.rpc(
+            "match_query_cache",
+            {
+                "query_embedding": query_embedding,
+                "similarity_threshold": settings.cache_similarity_threshold,
+            },
+        ).execute()
+        if sem_cache.data:
+            row = sem_cache.data[0]
+            return {
+                "answer": row["answer"],
+                "citations": row["citations"],
+                "cached": True,
+                "cache_type": "semantic",
+            }
+
+        # 3. Hybrid Search (Vector + 'simple' FTS via RRF, strictly Top 3-4 chunks)
+        chunks_res = self.supabase.rpc(
+            "hybrid_search_chunks",
+            {
+                "query_text": clean_query,
+                "query_embedding": query_embedding,
+                "match_count": settings.max_context_chunks,
+                "only_verified": only_verified,
+            },
+        ).execute()
+        chunks = chunks_res.data or []
+
+        if not chunks:
+            return {
+                "answer": NOT_FOUND_REPLY,
+                "citations": [],
+                "cached": False,
+                "cache_type": None,
+            }
+
+        # 4. Grounded Generation (gemini-2.5-flash-lite)
+        answer = gemini_service.generate_grounded_answer(clean_query, chunks)
+        citations = [
+            {
+                "document_title": c["document_title"],
+                "page_number": c["page_number"],
+                "source_url": c["source_url"],
+                "department": c.get("department"),
+                "category": c.get("category"),
+            }
+            for c in chunks
+        ]
+
+        # Deduplicate citations by (title, page_number)
+        unique_citations: list[dict[str, Any]] = []
+        seen_keys: set[tuple[str, int]] = set()
+        for cit in citations:
+            key = (cit["document_title"], cit["page_number"])
+            if key not in seen_keys:
+                seen_keys.add(key)
+                unique_citations.append(cit)
+
+        # 5. Save to query_cache (30-day TTL)
+        if NOT_FOUND_REPLY not in answer:
+            expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+            self.supabase.table("query_cache").upsert(
+                {
+                    "normalized_query": norm_key,
+                    "query_embedding": query_embedding,
+                    "answer": answer,
+                    "citations": unique_citations,
+                    "expires_at": expires_at,
+                },
+                on_conflict="normalized_query",
+            ).execute()
+
+        return {
+            "answer": answer,
+            "citations": unique_citations,
+            "cached": False,
+            "cache_type": None,
+        }
+
+    def list_documents(self, limit: int = 30) -> list[dict[str, Any]]:
+        res = (
+            self.supabase.table("documents")
+            .select("id,title,source_url,department,category,is_verified,page_count,upload_date")
+            .order("created_at", desc=True)
+            .limit(limit)
+            .execute()
+        )
+        return res.data or []
+
+
+rag_service = RagService()
