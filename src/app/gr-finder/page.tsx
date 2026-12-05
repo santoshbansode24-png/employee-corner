@@ -15,12 +15,23 @@ import {
     Loader2,
     X,
     CheckCircle2,
+    Download,
+    FileText,
 } from "lucide-react";
 
 interface Citation {
     document_title: string;
     page_number: number;
     source_url: string;
+    download_url?: string;
+}
+
+interface GroupedCitation {
+    document_title: string;
+    pages: number[];
+    primaryPage: number;
+    source_url: string;
+    download_url: string;
 }
 
 interface QueryResult {
@@ -142,6 +153,42 @@ export default function GrRuleFinderPage() {
             return `${url}#page=${pageNumber}`;
         }
         return url;
+    };
+
+    const groupedCitations: GroupedCitation[] = React.useMemo(() => {
+        if (!result?.citations?.length) return [];
+        const map = new Map<string, GroupedCitation>();
+        for (const cit of result.citations) {
+            const existing = map.get(cit.document_title);
+            if (existing) {
+                if (!existing.pages.includes(cit.page_number)) {
+                    existing.pages.push(cit.page_number);
+                }
+                if (!existing.source_url && cit.source_url) existing.source_url = cit.source_url;
+                if (!existing.download_url && (cit.download_url || cit.source_url)) {
+                    existing.download_url = cit.download_url || cit.source_url;
+                }
+            } else {
+                map.set(cit.document_title, {
+                    document_title: cit.document_title,
+                    pages: [cit.page_number],
+                    primaryPage: cit.page_number,
+                    source_url: cit.source_url || "",
+                    download_url: cit.download_url || cit.source_url || "",
+                });
+            }
+        }
+        return Array.from(map.values());
+    }, [result]);
+
+    const downloadableDocs = groupedCitations.filter((c) => Boolean(c.download_url));
+
+    const handleDownloadAll = () => {
+        downloadableDocs.forEach((doc, idx) => {
+            setTimeout(() => {
+                window.open(doc.download_url, "_blank", "noopener,noreferrer");
+            }, idx * 250);
+        });
     };
 
     return (
@@ -314,40 +361,79 @@ export default function GrRuleFinderPage() {
                                 {result.answer}
                             </div>
 
-                            {result.citations && result.citations.length > 0 && (
-                                <div className="pt-3 border-t border-slate-100 space-y-2">
-                                    <div className="text-xs font-bold text-slate-500">Sources:</div>
+                            {groupedCitations.length > 0 && (
+                                <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                                            Sources &amp; Exact Answer Pages
+                                        </div>
+                                        {downloadableDocs.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={handleDownloadAll}
+                                                className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg cursor-pointer shadow-2xs"
+                                            >
+                                                <Download size={13} />
+                                                Download All GRs ({downloadableDocs.length})
+                                            </button>
+                                        )}
+                                    </div>
                                     <div className="space-y-2">
-                                        {result.citations.map((cit, idx) => {
-                                            const href = buildCitationUrl(cit.source_url, cit.page_number);
+                                        {groupedCitations.map((cit, idx) => {
+                                            const openHref = buildCitationUrl(cit.source_url, cit.primaryPage);
+                                            const downloadHref = cit.download_url || cit.source_url;
+                                            const sortedPages = [...cit.pages].sort((a, b) => a - b);
                                             return (
                                                 <div
-                                                    key={`${cit.document_title}-${cit.page_number}-${idx}`}
-                                                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80"
+                                                    key={`${cit.document_title}-${idx}`}
+                                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/90"
                                                 >
-                                                    <div className="min-w-0">
-                                                        <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                                                            {cit.document_title}
+                                                    <div className="min-w-0 space-y-1">
+                                                        <div className="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1.5 truncate">
+                                                            <FileText size={14} className="text-indigo-600 shrink-0" />
+                                                            <span className="truncate">{cit.document_title}</span>
                                                         </div>
-                                                        <div className="text-xs font-semibold text-indigo-700">
-                                                            Page No. {cit.page_number}
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <span className="inline-flex items-center text-[11px] font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                                                Answer on Page No. {cit.primaryPage}
+                                                            </span>
+                                                            {sortedPages.length > 1 && (
+                                                                <span className="text-[11px] font-semibold text-indigo-700">
+                                                                    (All matched pages: {sortedPages.join(", ")})
+                                                                </span>
+                                                            )}
                                                         </div>
                                                     </div>
-                                                    {href ? (
-                                                        <a
-                                                            href={href}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg shrink-0"
-                                                        >
-                                                            Open Link
-                                                            <ExternalLink size={12} />
-                                                        </a>
-                                                    ) : (
-                                                        <span className="text-[11px] font-semibold text-slate-500 shrink-0">
-                                                            Uploaded PDF
-                                                        </span>
-                                                    )}
+
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                        {downloadHref ? (
+                                                            <a
+                                                                href={downloadHref}
+                                                                download
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg shadow-2xs"
+                                                            >
+                                                                <Download size={13} />
+                                                                Download GR
+                                                            </a>
+                                                        ) : (
+                                                            <span className="text-[11px] font-semibold text-slate-500">
+                                                                Uploaded PDF
+                                                            </span>
+                                                        )}
+                                                        {openHref && openHref !== downloadHref && (
+                                                            <a
+                                                                href={openHref}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-lg"
+                                                            >
+                                                                Open
+                                                                <ExternalLink size={12} />
+                                                            </a>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             );
                                         })}

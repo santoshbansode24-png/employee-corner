@@ -6,6 +6,7 @@ from supabase import Client, create_client
 from app.config import settings
 from app.services.gemini_service import gemini_service
 from app.services.pdf_service import (
+    convert_google_drive_url,
     crawl_pdf_links,
     extract_pages_from_pdf,
     extract_webpage_text_and_pdfs,
@@ -24,8 +25,28 @@ NOT_FOUND_REPLY = "क्षमस्व, उपलब्ध दस्तऐव�
 
 
 class RagService:
+    BUCKET_NAME = "gr-pdfs"
+
     def __init__(self) -> None:
         self.supabase: Client = create_client(settings.supabase_url, settings.supabase_service_role_key)
+
+    def _upload_pdf_to_storage(self, sha_hash: str, pdf_bytes: bytes) -> str | None:
+        """Upload PDF once to Supabase Storage (1 GB free) for 1-click download."""
+        path = f"{sha_hash}.pdf"
+        try:
+            try:
+                self.supabase.storage.create_bucket(self.BUCKET_NAME, options={"public": True})
+            except Exception:
+                pass  # Bucket already exists
+
+            self.supabase.storage.from_(self.BUCKET_NAME).upload(
+                path=path,
+                file=pdf_bytes,
+                file_options={"content-type": "application/pdf", "upsert": "true"},
+            )
+            return self.supabase.storage.from_(self.BUCKET_NAME).get_public_url(path)
+        except Exception:
+            return None
 
     def _find_existing_document(self, sha_hash: str, source_url: str | None) -> dict[str, Any] | None:
         by_hash = (
@@ -65,6 +86,11 @@ class RagService:
 
         existing = self._find_existing_document(sha_hash, clean_url)
         if existing:
+            if not existing.get("source_url"):
+                stored_url = clean_url or self._upload_pdf_to_storage(sha_hash, pdf_bytes)
+                if stored_url:
+                    self.supabase.table("documents").update({"source_url": stored_url}).eq("id", existing["id"]).execute()
+                    existing["source_url"] = stored_url
             return {
                 "status": "deduplicated",
                 "message": "Document already indexed in knowledge base (0 embedding tokens used).",
@@ -92,13 +118,16 @@ class RagService:
             task_type="RETRIEVAL_DOCUMENT",
         )
 
+        # Ensure every PDF has a 1-click downloadable link (use Supabase Storage if no URL provided)
+        stored_url = clean_url or self._upload_pdf_to_storage(sha_hash, pdf_bytes)
+
         doc_insert = (
             self.supabase.table("documents")
             .insert(
                 {
                     "sha256_hash": sha_hash,
                     "title": title.strip()[:240],
-                    "source_url": clean_url,
+                    "source_url": stored_url,
                     "department": department,
                     "category": category,
                     "is_verified": is_verified,
@@ -369,18 +398,21 @@ class RagService:
                 "cache_type": None,
             }
 
-        # 4. Grounded Generation (gemini-2.5-flash-lite)
+        # 4. Grounded Generation (gemini-3.5-flash-lite)
         answer = gemini_service.generate_grounded_answer(clean_query, chunks)
-        citations = [
-            {
-                "document_title": c["document_title"],
-                "page_number": c["page_number"],
-                "source_url": c["source_url"],
-                "department": c.get("department"),
-                "category": c.get("category"),
-            }
-            for c in chunks
-        ]
+        citations = []
+        for c in chunks:
+            raw_url = c.get("source_url") or ""
+            citations.append(
+                {
+                    "document_title": c["document_title"],
+                    "page_number": c["page_number"],
+                    "source_url": raw_url,
+                    "download_url": convert_google_drive_url(raw_url) if raw_url else "",
+                    "department": c.get("department"),
+                    "category": c.get("category"),
+                }
+            )
 
         # Deduplicate citations by (title, page_number)
         unique_citations: list[dict[str, Any]] = []
