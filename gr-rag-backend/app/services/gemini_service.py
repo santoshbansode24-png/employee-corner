@@ -34,17 +34,21 @@ class GeminiService:
         endpoint = f"{GEMINI_BASE_URL}/{settings.gemini_embedding_model}:embedContent"
 
         with httpx.Client(timeout=30.0) as client:
-            for t in texts:
+            for idx, t in enumerate(texts):
+                if idx > 0 and len(texts) > 20:
+                    time.sleep(0.4)
                 payload = {
                     "model": model_path,
                     "content": {"parts": [{"text": t}]},
                     "taskType": task_type,
                     "outputDimensionality": settings.gemini_embedding_dim,
                 }
-                for attempt in range(5):
+                for attempt in range(6):
                     resp = client.post(endpoint, headers=self.headers, json=payload)
-                    if resp.status_code == 429 and attempt < 4:
-                        time.sleep(2 ** attempt)
+                    if resp.status_code == 429 and attempt < 5:
+                        retry_after = resp.headers.get("retry-after")
+                        wait_sec = int(retry_after) if retry_after and retry_after.isdigit() else 15 * (attempt + 1)
+                        time.sleep(min(wait_sec, 65))
                         continue
                     resp.raise_for_status()
                     vectors.append(resp.json()["embedding"]["values"])
