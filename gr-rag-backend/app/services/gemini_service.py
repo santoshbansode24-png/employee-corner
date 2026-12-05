@@ -1,3 +1,5 @@
+import time
+
 import httpx
 
 from app.config import settings
@@ -39,9 +41,14 @@ class GeminiService:
                     "taskType": task_type,
                     "outputDimensionality": settings.gemini_embedding_dim,
                 }
-                resp = client.post(endpoint, headers=self.headers, json=payload)
-                resp.raise_for_status()
-                vectors.append(resp.json()["embedding"]["values"])
+                for attempt in range(5):
+                    resp = client.post(endpoint, headers=self.headers, json=payload)
+                    if resp.status_code == 429 and attempt < 4:
+                        time.sleep(2 ** attempt)
+                        continue
+                    resp.raise_for_status()
+                    vectors.append(resp.json()["embedding"]["values"])
+                    break
         return vectors
 
     def embed_query(self, query: str) -> list[float]:
