@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, Printer, Search } from "lucide-react";
+import { TrendingUp, Printer, Search, CheckCircle2 } from "lucide-react";
 
 // Complete Maharashtra State 7th Pay Commission Matrix (S-1 to S-31)
 const payMatrix: Record<number, { basePay: number; gradePay: string; cadre: string }> = {
@@ -147,28 +147,34 @@ export default function PayScalePage() {
                     </Button>
                 </div>
 
-                {/* 3D Tactile Enter Basic & Find Pay Levels Bar */}
-                <div className="bg-gradient-to-b from-white to-blue-50/60 px-4 py-3 rounded-2xl border border-blue-200 border-b-4 border-b-blue-500/80 shadow-md flex flex-wrap items-center justify-start gap-3">
-                    <div className="inline-flex items-center gap-2 bg-gradient-to-b from-blue-600 to-blue-700 text-white px-3.5 py-1.5 rounded-xl border-b-2 border-blue-900 shadow-sm text-xs sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
-                        <Search size={14} className="shrink-0" />
+                {/* Sleek Executive Enter Basic & Find Pay Levels Bar */}
+                <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 px-4 py-3.5 sm:px-5 rounded-2xl border border-slate-800 border-b-4 border-b-indigo-600 shadow-lg flex flex-col sm:flex-row sm:items-center justify-start gap-3">
+                    <div className="inline-flex items-center justify-center sm:justify-start gap-2 bg-gradient-to-b from-blue-500 to-indigo-600 text-white px-3.5 py-2 rounded-xl border border-blue-400/30 border-b-2 border-b-indigo-900 shadow-md text-xs sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
+                        <Search size={15} className="shrink-0 text-blue-100" />
                         <span>Enter Basic &amp; Find Pay Levels</span>
                     </div>
 
-                    <Input
-                        type="number"
-                        placeholder="Enter Basic e.g. 32000"
-                        value={currentPayInput}
-                        onChange={(e) => setCurrentPayInput(e.target.value)}
-                        className="w-40 sm:w-44 bg-white border-2 border-slate-300 focus-visible:border-blue-500 font-bold text-slate-900 text-xs sm:text-sm h-9 rounded-xl shadow-inner"
-                    />
+                    <div className="relative w-full sm:w-48 shrink-0">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-extrabold text-slate-500">₹</span>
+                        <Input
+                            type="number"
+                            placeholder="e.g. 32000"
+                            value={currentPayInput}
+                            onChange={(e) => setCurrentPayInput(e.target.value)}
+                            className="pl-7 bg-white border-0 ring-1 ring-white/20 focus-visible:ring-2 focus-visible:ring-emerald-400 font-extrabold text-slate-900 placeholder:text-slate-400 text-sm h-10 rounded-xl shadow-inner tabular-nums"
+                        />
+                    </div>
 
                     {hasSearchPay && (
                         matchedPayLevels.length > 0 ? (
-                            <p className="text-xs sm:text-sm font-extrabold text-emerald-700">
-                                {matchedPayLevels.map(m => `S-${m.lvl} (Stage ${m.stageIndex + 1})`).join(', ')}
-                            </p>
+                            <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 rounded-xl">
+                                <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+                                <p className="text-xs sm:text-sm font-extrabold text-emerald-300 tracking-wide">
+                                    {matchedPayLevels.map(m => `S-${m.lvl} (Stage ${m.stageIndex + 1})`).join(', ')}
+                                </p>
+                            </div>
                         ) : (
-                            <p className="text-xs font-bold text-amber-600">
+                            <p className="text-xs sm:text-sm font-bold text-amber-300 px-1">
                                 No matching pay level found
                             </p>
                         )
