@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, Printer } from "lucide-react";
+import { TrendingUp, Printer, Search } from "lucide-react";
 
 // Complete Maharashtra State 7th Pay Commission Matrix (S-1 to S-31)
 const payMatrix: Record<number, { basePay: number; gradePay: string; cadre: string }> = {
@@ -147,28 +147,28 @@ export default function PayScalePage() {
                     </Button>
                 </div>
 
-                {/* Compact Enter Basic & Find Pay Levels Bar */}
-                <div className="bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap">
-                            Enter Basic &amp; Find Pay Levels
-                        </span>
-                        <Input
-                            type="number"
-                            placeholder="Enter Basic e.g. 32000"
-                            value={currentPayInput}
-                            onChange={(e) => setCurrentPayInput(e.target.value)}
-                            className="w-full sm:w-48 bg-slate-50 border-slate-200 font-semibold text-xs sm:text-sm h-9 rounded-lg"
-                        />
+                {/* 3D Tactile Enter Basic & Find Pay Levels Bar */}
+                <div className="bg-gradient-to-b from-white to-blue-50/60 px-4 py-3 rounded-2xl border border-blue-200 border-b-4 border-b-blue-500/80 shadow-md flex flex-wrap items-center justify-start gap-3">
+                    <div className="inline-flex items-center gap-2 bg-gradient-to-b from-blue-600 to-blue-700 text-white px-3.5 py-1.5 rounded-xl border-b-2 border-blue-900 shadow-sm text-xs sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
+                        <Search size={14} className="shrink-0" />
+                        <span>Enter Basic &amp; Find Pay Levels</span>
                     </div>
+
+                    <Input
+                        type="number"
+                        placeholder="Enter Basic e.g. 32000"
+                        value={currentPayInput}
+                        onChange={(e) => setCurrentPayInput(e.target.value)}
+                        className="w-40 sm:w-44 bg-white border-2 border-slate-300 focus-visible:border-blue-500 font-bold text-slate-900 text-xs sm:text-sm h-9 rounded-xl shadow-inner"
+                    />
 
                     {hasSearchPay && (
                         matchedPayLevels.length > 0 ? (
-                            <p className="text-xs sm:text-sm font-bold text-emerald-600">
+                            <p className="text-xs sm:text-sm font-extrabold text-emerald-700">
                                 {matchedPayLevels.map(m => `S-${m.lvl} (Stage ${m.stageIndex + 1})`).join(', ')}
                             </p>
                         ) : (
-                            <p className="text-xs font-semibold text-amber-600">
+                            <p className="text-xs font-bold text-amber-600">
                                 No matching pay level found
                             </p>
                         )
