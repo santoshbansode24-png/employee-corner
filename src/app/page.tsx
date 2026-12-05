@@ -79,7 +79,7 @@ const ALL_TOOLS: ToolItem[] = [
         glow: "shadow-[0_8px_20px_-6px_rgba(245,158,11,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(245,158,11,0.4)]"
     },
     {
-        name: "GR & Rule Finder",
+        name: "Rule & Document Finder",
         path: "/gr-finder",
         icon: BookOpenCheck,
         badge: "AI Search",

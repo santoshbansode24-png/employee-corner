@@ -30,7 +30,7 @@ export default function PayslipPage() {
         cityCategory: 'X', 
         isHandicap: false, 
         isGovtQuarter: false,
-        daOnTA: true,
+        daOnTA: false,
         employeeClass: '2', 
         perTA: 0,
         gpfSubscription: 0, 
@@ -95,7 +95,7 @@ export default function PayslipPage() {
             cityCategory: 'Z',
             isHandicap: false,
             isGovtQuarter: false,
-            daOnTA: true,
+            daOnTA: false,
             employeeClass: '2',
             perTA: 0,
             gpfSubscription: 0,
@@ -147,56 +147,12 @@ export default function PayslipPage() {
                     <CardContent className="p-6">
                         <form onSubmit={(e) => { e.preventDefault(); calculatePayslip(); }} className="space-y-8">
                             
-                            {/* Section 1: Employee Metadata */}
+                            {/* Section 1: Salary Matrix & Allowances */}
                             <div className="space-y-4">
                                 <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                                    1. Personal & Office Details (वैयक्तिक व कार्यालयीन माहिती)
+                                    1. Basic Pay &amp; Allowances (वेतन व भत्ते)
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs font-semibold text-slate-600">Employee Name (कर्मचाऱ्याचे नाव)</Label>
-                                        <Input 
-                                            name="empName" 
-                                            value={formData.empName} 
-                                            onChange={handleInputChange} 
-                                            placeholder="e.g. Ramesh S. Patil" 
-                                            className="bg-slate-50 border-slate-200" 
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs font-semibold text-slate-600">Designation (पदनाम)</Label>
-                                        <Input 
-                                            name="designation" 
-                                            value={formData.designation} 
-                                            onChange={handleInputChange} 
-                                            placeholder="e.g. Assistant Teacher / Clerk" 
-                                            className="bg-slate-50 border-slate-200" 
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs font-semibold text-slate-600">Office / School Name (कार्यालय / शाळा)</Label>
-                                        <Input 
-                                            name="officeName" 
-                                            value={formData.officeName} 
-                                            onChange={handleInputChange} 
-                                            placeholder="e.g. Z.P. School / District Court" 
-                                            className="bg-slate-50 border-slate-200" 
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs font-semibold text-slate-600">PRAN / GPF Account No (खाते क्रमांक)</Label>
-                                        <Input 
-                                            name="pranNo" 
-                                            value={formData.pranNo} 
-                                            onChange={handleInputChange} 
-                                            placeholder="e.g. 110012345678" 
-                                            className="bg-slate-50 border-slate-200" 
-                                        />
-                                    </div>
-
                                     <div className="space-y-1.5">
                                         <Label className="text-xs font-semibold text-slate-600">Salary Month (वेतन महिना)</Label>
                                         <Input 
@@ -220,15 +176,6 @@ export default function PayslipPage() {
                                             <option value="Female">Female (महिला - ₹25,000 पर्यंत PT माफी)</option>
                                         </select>
                                     </div>
-                                </div>
-                            </div>
-
-                            {/* Section 2: Salary Matrix & Allowances */}
-                            <div className="space-y-4 pt-4 border-t border-slate-100">
-                                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                                    2. Basic Pay & Allowances (वेतन व भत्ते)
-                                </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     
                                     <div className="space-y-1.5">
                                         <Label className="text-xs font-semibold text-slate-600">Pension Scheme (पेन्शन योजना)</Label>
@@ -410,7 +357,7 @@ export default function PayslipPage() {
                                 <div className="flex justify-between items-center">
                                     <div>
                                         <h3 className="text-sm font-bold text-blue-900">Additional Allowances (इतर विशेष भत्ते)</h3>
-                                        <p className="text-xs text-blue-700/80">E.g., NPA for Medical Officers (20% of Basic), Cash Handling, etc.</p>
+                                        <p className="text-xs text-blue-700/80">E.g., NPA for Medical Officers (35% of Basic), Cash Handling, etc.</p>
                                     </div>
                                     <Button 
                                         type="button" 
@@ -430,7 +377,7 @@ export default function PayslipPage() {
                                             onChange={(e) => updateAllowance(index, 'type', e.target.value)} 
                                             className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs"
                                         >
-                                            <option value="NPA">NPA (20% of Basic)</option>
+                                            <option value="NPA">NPA (35% of Basic)</option>
                                             <option value="Special Allowance">Special Allowance</option>
                                             <option value="Tribal Area Allowance">Tribal Area Allowance</option>
                                             <option value="Project Allowance">Project Allowance</option>
@@ -460,7 +407,7 @@ export default function PayslipPage() {
                             <div className="space-y-4 pt-4 border-t border-slate-100">
                                 <div>
                                     <h3 className="text-xs font-bold text-red-700 uppercase tracking-wider">
-                                        3. Monthly Deductions (मासिक कपाती)
+                                        2. Monthly Deductions (मासिक कपाती)
                                     </h3>
                                     <p className="text-xs text-slate-500 mt-0.5">
                                         * Professional Tax (PT) & GIS are automated based on Maharashtra government rules.

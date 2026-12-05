@@ -106,8 +106,8 @@ export const calculatePayslipLogic = (formData: any, additionalAllowances: any[]
     const processedAllowances = additionalAllowances.map(allowance => {
         let amount = parseFloat(allowance.amount) || 0;
         if (allowance.type === 'NPA') {
-            // Standard 7th CPC NPA is 20% of Basic Pay (capped at Basic+NPA <= 2,37,500)
-            amount = Math.round(basic * 0.20);
+            // Maharashtra State 7th CPC NPA is 35% of Basic Pay (capped at Basic+NPA <= 2,37,500)
+            amount = Math.round(basic * 0.35);
             if (basic + amount > 237500) amount = Math.max(0, 237500 - basic);
         }
         additionalAllowancesTotal += amount;

@@ -29,8 +29,8 @@ const styles = StyleSheet.create({
     page: { 
         paddingTop: 18, 
         paddingBottom: 24, 
-        paddingLeft: 18, 
-        paddingRight: 18, 
+        paddingLeft: 12, 
+        paddingRight: 12, 
         backgroundColor: '#ffffff', 
         flexDirection: 'column', 
         fontFamily: 'Nirmala',
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
         borderTopWidth: 0, 
         justifyContent: 'center',
         paddingVertical: 4,
-        paddingHorizontal: 2.5
+        paddingHorizontal: 1
     },
     totalTextCenter: { 
         fontSize: 11.5, 
@@ -292,20 +292,20 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
     const includeHRA = toggles?.includeHRA !== false;
     const includeDA = toggles?.includeDA !== false;
 
-    // Proportional, balanced column width calculations
-    const wSr = 2.4;
-    const wMonth = 6.8;
-    const wPay = 4.8;
-    const wDa = includeDA ? 4.4 : 0;
-    const wHra = includeHRA ? 4.0 : 0;
-    const wTa = includeTA ? 3.8 : 0;
-    const wCustom = 3.8;
-    const wTotal = 5.2;
-    const wNps14 = isNps ? 4.4 : 0;
-    const wTotalAmount = 5.6;
-    const wGrossAmount = 5.4;
-    const wDcps = isNps ? 4.2 : 0;
-    const wNet = 5.6;
+    // Proportional, balanced column width calculations (room for 7-digit totals without shrinking font)
+    const wSr = 2.1;
+    const wMonth = 5.8;
+    const wPay = 4.9;
+    const wDa = includeDA ? 4.9 : 0;
+    const wHra = includeHRA ? 4.5 : 0;
+    const wTa = includeTA ? 4.1 : 0;
+    const wCustom = 4.6;
+    const wTotal = 5.0;
+    const wNps14 = isNps ? 4.5 : 0;
+    const wTotalAmount = 5.2;
+    const wGrossAmount = 5.1;
+    const wDcps = isNps ? 4.6 : 0;
+    const wNet = 5.2;
 
     const dueDrawnWeight = wPay + wDa + wHra + wTa + (customColumns.length * wCustom) + wTotal;
     const diffWeight = wPay + wDa + wHra + wTa + (customColumns.length * wCustom) + wNps14 + wTotalAmount + wGrossAmount;
