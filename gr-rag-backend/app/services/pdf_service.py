@@ -1,8 +1,9 @@
 import io
 import ipaddress
+import re
 import socket
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import fitz  # PyMuPDF
 import httpx
@@ -52,20 +53,83 @@ def validate_safe_external_url(url: str) -> None:
             raise ValueError("Access to internal or private network addresses is blocked.")
 
 
-async def download_pdf_bytes(url: str) -> bytes:
-    validate_safe_external_url(url)
+def convert_google_drive_url(url: str) -> str:
+    """Convert Google Drive view/open links into direct file download URLs."""
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if "drive.google.com" not in host:
+        return url
+
+    # Pattern 1: https://drive.google.com/file/d/<FILE_ID>/view
+    match = re.search(r"/file/d/([a-zA-Z0-9_-]+)", parsed.path)
+    if match:
+        file_id = match.group(1)
+        return f"https://drive.google.com/uc?export=download&id={file_id}"
+
+    # Pattern 2: https://drive.google.com/open?id=<FILE_ID>
+    qs = parse_qs(parsed.query)
+    if "id" in qs and qs["id"]:
+        return f"https://drive.google.com/uc?export=download&id={qs['id'][0]}"
+
+    return url
+
+
+async def fetch_url_content(url: str) -> tuple[str, bytes, str]:
+    """
+    Fetch a PDF, Google Drive file, or HTML webpage safely.
+    Returns (kind: 'pdf' | 'html', raw_bytes, final_url).
+    """
+    target_url = convert_google_drive_url(url)
+    validate_safe_external_url(target_url)
     max_bytes = settings.max_upload_mb * 1024 * 1024
 
     async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
-        resp = await client.get(url)
+        resp = await client.get(target_url)
         resp.raise_for_status()
 
         content = resp.content
         if len(content) > max_bytes:
-            raise ValueError(f"PDF exceeds maximum allowed size of {settings.max_upload_mb} MB.")
-        if not content.startswith(b"%PDF-"):
-            raise ValueError("Downloaded file is not a valid PDF document.")
-        return content
+            raise ValueError(f"Content exceeds maximum allowed size of {settings.max_upload_mb} MB.")
+
+        content_type = (resp.headers.get("content-type") or "").lower()
+        if content.startswith(b"%PDF-") or "application/pdf" in content_type:
+            return "pdf", content, str(resp.url)
+
+        if "text/html" in content_type or b"<html" in content[:500].lower():
+            return "html", content, str(resp.url)
+
+        raise ValueError("URL did not return a PDF document or readable HTML webpage.")
+
+
+def extract_webpage_text_and_pdfs(html_bytes: bytes, base_url: str, max_pdfs: int = 5) -> tuple[str, str, list[dict[str, str]]]:
+    """Extract page title, readable text, and any linked PDF URLs from an HTML webpage."""
+    soup = BeautifulSoup(html_bytes.decode("utf-8", errors="ignore"), "html.parser")
+    page_title = (soup.title.string.strip() if soup.title and soup.title.string else "") or base_url
+
+    pdf_links: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for anchor in soup.find_all("a", href=True):
+        href = anchor["href"].strip()
+        abs_url = urljoin(base_url, href)
+        if ".pdf" not in abs_url.lower() or abs_url in seen:
+            continue
+        seen.add(abs_url)
+        link_title = anchor.get_text(" ", strip=True) or abs_url.rsplit("/", 1)[-1]
+        pdf_links.append({"title": link_title[:240], "url": abs_url})
+        if len(pdf_links) >= max_pdfs:
+            break
+
+    for tag in soup(["script", "style", "noscript", "header", "footer", "nav"]):
+        tag.decompose()
+    text = normalize_digits_and_whitespace(soup.get_text("\n", strip=True))
+    return page_title[:240], text, pdf_links
+
+
+async def download_pdf_bytes(url: str) -> bytes:
+    kind, content, _ = await fetch_url_content(url)
+    if kind != "pdf":
+        raise ValueError("Downloaded file is not a valid PDF document.")
+    return content
 
 
 async def crawl_pdf_links(category_url: str, max_links: int = 25) -> list[dict[str, str]]:

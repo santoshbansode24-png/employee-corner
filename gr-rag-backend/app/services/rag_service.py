@@ -7,8 +7,9 @@ from app.config import settings
 from app.services.gemini_service import gemini_service
 from app.services.pdf_service import (
     crawl_pdf_links,
-    download_pdf_bytes,
     extract_pages_from_pdf,
+    extract_webpage_text_and_pdfs,
+    fetch_url_content,
     is_official_gov_url,
 )
 from app.utils.text_utils import (
@@ -133,6 +134,70 @@ class RagService:
             "chunks_created": len(rows_to_insert),
         }
 
+    def index_webpage_text(
+        self,
+        text: str,
+        title: str,
+        source_url: str,
+        department: str = "General Administration",
+        category: str = "Webpage",
+        is_verified: bool = False,
+    ) -> dict[str, Any]:
+        clean_url = normalize_url(source_url)
+        sha_hash = sha256_bytes(text.encode("utf-8"))
+        existing = self._find_existing_document(sha_hash, clean_url)
+        if existing:
+            return {
+                "status": "deduplicated",
+                "message": "Webpage already indexed in knowledge base (0 embedding tokens used).",
+                "document": existing,
+            }
+
+        chunks = chunk_text(text, chunk_tokens=650, overlap_tokens=100)
+        if not chunks:
+            raise ValueError("No readable text found on this webpage.")
+
+        embeddings = gemini_service.embed_texts(chunks, task_type="RETRIEVAL_DOCUMENT")
+        doc_insert = (
+            self.supabase.table("documents")
+            .insert(
+                {
+                    "sha256_hash": sha_hash,
+                    "title": title.strip()[:240],
+                    "source_url": clean_url,
+                    "department": department,
+                    "category": category,
+                    "is_verified": is_verified,
+                    "ocr_used": False,
+                    "page_count": 1,
+                    "upload_date": date.today().isoformat(),
+                }
+            )
+            .execute()
+        )
+        doc_row = doc_insert.data[0]
+        doc_id = doc_row["id"]
+
+        rows_to_insert = [
+            {
+                "document_id": doc_id,
+                "page_number": 1,
+                "chunk_index": idx,
+                "content": content,
+                "embedding": emb,
+            }
+            for idx, (content, emb) in enumerate(zip(chunks, embeddings))
+        ]
+        for i in range(0, len(rows_to_insert), 100):
+            self.supabase.table("document_chunks").insert(rows_to_insert[i : i + 100]).execute()
+
+        return {
+            "status": "indexed",
+            "message": f"Indexed webpage ({len(rows_to_insert)} chunks).",
+            "document": doc_row,
+            "chunks_created": len(rows_to_insert),
+        }
+
     async def index_from_url(
         self,
         url: str,
@@ -157,22 +222,67 @@ class RagService:
                 "document": existing.data[0],
             }
 
-        pdf_bytes = await download_pdf_bytes(clean_url)
-        inferred_title = title or clean_url.rsplit("/", 1)[-1].replace(".pdf", "")
+        kind, content_bytes, final_url = await fetch_url_content(clean_url)
         verified = is_admin or is_official_gov_url(clean_url)
         max_pages = None if is_admin else settings.max_user_pdf_pages
 
         from fastapi.concurrency import run_in_threadpool
 
+        if kind == "pdf":
+            inferred_title = title or clean_url.rsplit("/", 1)[-1].replace(".pdf", "") or "GR PDF Document"
+            return await run_in_threadpool(
+                self.index_pdf_bytes,
+                pdf_bytes=content_bytes,
+                title=inferred_title,
+                source_url=clean_url,
+                department=department,
+                category=category,
+                is_verified=verified,
+                max_pages=max_pages,
+            )
+
+        # HTML webpage: index linked PDFs if present, otherwise index the webpage text
+        page_title, page_text, pdf_links = extract_webpage_text_and_pdfs(content_bytes, final_url, max_pdfs=5)
+        if pdf_links:
+            indexed_count = 0
+            dedup_count = 0
+            for item in pdf_links:
+                try:
+                    sub_kind, sub_bytes, _ = await fetch_url_content(item["url"])
+                    if sub_kind == "pdf":
+                        res = await run_in_threadpool(
+                            self.index_pdf_bytes,
+                            pdf_bytes=sub_bytes,
+                            title=item["title"],
+                            source_url=item["url"],
+                            department=department,
+                            category=category,
+                            is_verified=is_admin or is_official_gov_url(item["url"]),
+                            max_pages=max_pages,
+                        )
+                        if res["status"] == "indexed":
+                            indexed_count += 1
+                        else:
+                            dedup_count += 1
+                except Exception:
+                    continue
+            if indexed_count > 0 or dedup_count > 0:
+                return {
+                    "status": "indexed",
+                    "message": f"Found {len(pdf_links)} PDF(s) on webpage: {indexed_count} newly indexed, {dedup_count} already in library.",
+                }
+
+        if not page_text or len(page_text) < 60:
+            raise ValueError("No readable PDF or text content found at this website URL.")
+
         return await run_in_threadpool(
-            self.index_pdf_bytes,
-            pdf_bytes=pdf_bytes,
-            title=inferred_title,
+            self.index_webpage_text,
+            text=page_text,
+            title=title or page_title,
             source_url=clean_url,
             department=department,
-            category=category,
+            category="Website",
             is_verified=verified,
-            max_pages=max_pages,
         )
 
     async def crawl_and_index_category(

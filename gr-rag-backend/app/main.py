@@ -94,6 +94,7 @@ async def user_upload_pdf(
     request: Request,
     file: UploadFile = File(...),
     title: str = Form(...),
+    source_url: str | None = Form(default=None),
     department: str = Form("General Administration"),
     category: str = Form("GR"),
 ) -> dict:
@@ -109,7 +110,7 @@ async def user_upload_pdf(
             rag_service.index_pdf_bytes,
             pdf_bytes=pdf_bytes,
             title=title,
-            source_url=None,
+            source_url=source_url,
             department=department,
             category=category,
             is_verified=False,
