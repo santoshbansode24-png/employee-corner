@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, Printer, CheckCircle2, X, Layers, Sparkles, ArrowRight, Table2, IndianRupee } from "lucide-react";
+import { TrendingUp, Printer } from "lucide-react";
 
 // Complete Maharashtra State 7th Pay Commission Matrix (S-1 to S-31)
 const payMatrix: Record<number, { basePay: number; gradePay: string; cadre: string }> = {
@@ -81,7 +81,6 @@ const PAY_MATRIX_BY_LEVEL = Object.fromEntries(
 ) as Record<number, (typeof ALL_PAY_MATRICES)[number]>;
 
 export default function PayScalePage() {
-    const [activeTab, setActiveTab] = useState<'matrix' | 'finder'>('matrix');
     const [selectedLevels, setSelectedLevels] = useState<number[]>([13, 14, 15]);
     const [currentPayInput, setCurrentPayInput] = useState('');
 
@@ -114,25 +113,12 @@ export default function PayScalePage() {
     const matchedPayLevels = useMemo(() => {
         if (!hasSearchPay) return [];
         return ALL_PAY_MATRICES
-            .map(item => {
-                const stageIndex = item.increments.findIndex(pay => pay === parsedCurrentPay);
-                return {
-                    lvl: item.lvl,
-                    stageIndex,
-                    data: item.data,
-                    nextPay: stageIndex >= 0 && stageIndex < item.increments.length - 1
-                        ? item.increments[stageIndex + 1]
-                        : null,
-                };
-            })
+            .map(item => ({
+                lvl: item.lvl,
+                stageIndex: item.increments.findIndex(pay => pay === parsedCurrentPay),
+            }))
             .filter(m => m.stageIndex >= 0);
     }, [hasSearchPay, parsedCurrentPay]);
-
-    const focusMatchedLevelsInTable = (levelsToFocus: number[]) => {
-        if (levelsToFocus.length === 0) return;
-        setSelectedLevels(levelsToFocus.slice(0, MAX_SELECTED_LEVELS));
-        setActiveTab('matrix');
-    };
 
     return (
         <div className="min-h-screen bg-slate-50/50 py-4 sm:py-6 px-3 sm:px-6 lg:px-8 font-sans">
@@ -161,254 +147,34 @@ export default function PayScalePage() {
                     </Button>
                 </div>
 
-                {/* Attractive Feature Tabs */}
-                <div className="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('matrix')}
-                        className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                            activeTab === 'matrix'
-                                ? 'bg-slate-900 text-white shadow-sm'
-                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                        }`}
-                    >
-                        <Table2 size={16} />
-                        <span>Pay Scale Matrix &amp; Comparison</span>
-                    </button>
+                {/* Compact Enter Basic & Find Pay Levels Bar */}
+                <div className="bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap">
+                            Enter Basic &amp; Find Pay Levels
+                        </span>
+                        <Input
+                            type="number"
+                            placeholder="Enter Basic e.g. 32000"
+                            value={currentPayInput}
+                            onChange={(e) => setCurrentPayInput(e.target.value)}
+                            className="w-full sm:w-48 bg-slate-50 border-slate-200 font-semibold text-xs sm:text-sm h-9 rounded-lg"
+                        />
+                    </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('finder')}
-                        className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                            activeTab === 'finder'
-                                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
-                                : 'text-slate-600 hover:bg-blue-50/70 hover:text-blue-700'
-                        }`}
-                    >
-                        <Sparkles size={16} />
-                        <span>Enter Basic &amp; Find Pay Levels</span>
-                        {hasSearchPay && matchedPayLevels.length > 0 && (
-                            <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                                activeTab === 'finder'
-                                    ? 'bg-white/20 text-white'
-                                    : 'bg-emerald-100 text-emerald-800'
-                            }`}>
-                                {matchedPayLevels.length} Found
-                            </span>
-                        )}
-                    </button>
+                    {hasSearchPay && (
+                        matchedPayLevels.length > 0 ? (
+                            <p className="text-xs sm:text-sm font-bold text-emerald-600">
+                                {matchedPayLevels.map(m => `S-${m.lvl} (Stage ${m.stageIndex + 1})`).join(', ')}
+                            </p>
+                        ) : (
+                            <p className="text-xs font-semibold text-amber-600">
+                                No matching pay level found
+                            </p>
+                        )
+                    )}
                 </div>
 
-                {activeTab === 'finder' ? (
-                    <div className="space-y-5 animate-in fade-in duration-300">
-                        {/* Hero Search Card */}
-                        <Card className="border-0 shadow-md rounded-2xl overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white">
-                            <CardContent className="p-5 sm:p-8 space-y-5">
-                                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                                    <div className="space-y-2 max-w-2xl">
-                                        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-200 bg-white/10 border border-white/15 px-3 py-1 rounded-full">
-                                            <Sparkles size={12} className="text-amber-300" />
-                                            Smart Pay Level &amp; Stage Finder
-                                        </div>
-                                        <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                                            Enter Basic &amp; Find Pay Levels
-                                        </h2>
-                                        <p className="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
-                                            मूळ वेतनावरून स्तर व टप्पा शोधा — Enter your Basic Pay to instantly discover every matching 7th Pay Commission Pay Level (S-1 to S-31), Stage, Grade Pay, and next increment.
-                                        </p>
-                                    </div>
-
-                                    <div className="w-full lg:w-80 shrink-0">
-                                        <div className="relative">
-                                            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
-                                                <IndianRupee size={15} />
-                                            </div>
-                                            <Input
-                                                type="number"
-                                                placeholder="Enter Basic e.g. 32000"
-                                                value={currentPayInput}
-                                                onChange={(e) => setCurrentPayInput(e.target.value)}
-                                                className="pl-12 pr-10 bg-white text-slate-900 placeholder:text-slate-400 border-0 focus-visible:ring-2 focus-visible:ring-amber-400 font-black text-base sm:text-lg h-12 rounded-xl shadow-lg"
-                                            />
-                                            {currentPayInput && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setCurrentPayInput('')}
-                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                                                    aria-label="Clear basic pay"
-                                                >
-                                                    <X size={18} />
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">
-                                    <span className="text-xs font-semibold text-blue-200">Quick Examples:</span>
-                                    {[
-                                        { pay: 32000, hint: 'S-6 & S-12' },
-                                        { pay: 35400, hint: 'S-13' },
-                                        { pay: 41800, hint: 'Multiple' },
-                                        { pay: 56100, hint: 'S-20' },
-                                        { pay: 78800, hint: 'S-24' },
-                                    ].map((sample) => (
-                                        <button
-                                            key={sample.pay}
-                                            type="button"
-                                            onClick={() => setCurrentPayInput(String(sample.pay))}
-                                            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer border ${
-                                                parsedCurrentPay === sample.pay
-                                                    ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
-                                                    : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
-                                            }`}
-                                        >
-                                            <span>₹{sample.pay.toLocaleString('en-IN')}</span>
-                                            <span className="text-[10px] opacity-75">({sample.hint})</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Results Area */}
-                        {!hasSearchPay ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setCurrentPayInput('32000')}
-                                    className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer group"
-                                >
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">
-                                            Multi-Level Example
-                                        </span>
-                                        <ArrowRight size={16} className="text-slate-400 group-hover:text-blue-600 transition-colors" />
-                                    </div>
-                                    <div className="text-lg font-black text-slate-900">Basic Pay ₹32,000</div>
-                                    <p className="text-xs text-slate-600 mt-1">
-                                        Found in <span className="font-bold text-emerald-700">2 Pay Levels</span>: <span className="font-bold">S-6</span> (Stage 17) &amp; <span className="font-bold">S-12</span> (Stage 1).
-                                    </p>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setCurrentPayInput('35400')}
-                                    className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer group"
-                                >
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                                            Single-Level Example
-                                        </span>
-                                        <ArrowRight size={16} className="text-slate-400 group-hover:text-blue-600 transition-colors" />
-                                    </div>
-                                    <div className="text-lg font-black text-slate-900">Basic Pay ₹35,400</div>
-                                    <p className="text-xs text-slate-600 mt-1">
-                                        Found in <span className="font-bold text-emerald-700">1 Pay Level</span>: <span className="font-bold">S-13</span> (Stage 1).
-                                    </p>
-                                </button>
-                            </div>
-                        ) : matchedPayLevels.length > 0 ? (
-                            <div className="space-y-4">
-                                {/* Summary Banner */}
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3.5 shadow-2xs">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                                            <CheckCircle2 size={20} />
-                                        </div>
-                                        <div>
-                                            <div className="text-sm sm:text-base font-extrabold text-emerald-950">
-                                                Basic ₹{parsedCurrentPay.toLocaleString('en-IN')} found in {matchedPayLevels.length} Pay {matchedPayLevels.length === 1 ? 'Level' : 'Levels'}
-                                            </div>
-                                            <div className="text-xs font-semibold text-emerald-800">
-                                                Matching Levels: {matchedPayLevels.map(m => `S-${m.lvl} (Stage ${m.stageIndex + 1})`).join('  •  ')}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <Button
-                                        type="button"
-                                        onClick={() => focusMatchedLevelsInTable(matchedPayLevels.map(m => m.lvl))}
-                                        className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm h-9 px-4 rounded-xl cursor-pointer flex items-center gap-1.5 shrink-0"
-                                    >
-                                        Compare in Matrix
-                                        <ArrowRight size={14} />
-                                    </Button>
-                                </div>
-
-                                {/* Detailed Level Cards */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {matchedPayLevels.map((m, idx) => {
-                                        const theme = COLUMN_THEMES[idx % COLUMN_THEMES.length];
-                                        return (
-                                            <Card key={m.lvl} className="border-slate-200 shadow-sm hover:shadow-md transition-shadow rounded-2xl overflow-hidden bg-white">
-                                                <div className={`px-4 py-3 flex items-center justify-between ${theme.header}`}>
-                                                    <div>
-                                                        <div className="text-lg font-black leading-tight">Pay Level S-{m.lvl}</div>
-                                                        <div className="text-[11px] font-semibold opacity-90">{m.data.cadre}</div>
-                                                    </div>
-                                                    <span className="bg-white/20 backdrop-blur-xs text-white text-xs font-black px-3 py-1 rounded-full">
-                                                        Stage {m.stageIndex + 1} / 41
-                                                    </span>
-                                                </div>
-
-                                                <CardContent className="p-4 space-y-3">
-                                                    <div className="grid grid-cols-2 gap-2.5 text-xs">
-                                                        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                                                            <div className="text-[10px] font-bold uppercase text-slate-500">Your Basic</div>
-                                                            <div className="text-sm font-black text-slate-900 tabular-nums mt-0.5">
-                                                                ₹{parsedCurrentPay.toLocaleString('en-IN')}
-                                                            </div>
-                                                        </div>
-                                                        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                                                            <div className="text-[10px] font-bold uppercase text-slate-500">Grade Pay</div>
-                                                            <div className="text-sm font-black text-slate-900 mt-0.5">
-                                                                GP {m.data.gradePay}
-                                                            </div>
-                                                        </div>
-                                                        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                                                            <div className="text-[10px] font-bold uppercase text-slate-500">Entry Pay (Stage 1)</div>
-                                                            <div className="text-sm font-bold text-slate-700 tabular-nums mt-0.5">
-                                                                ₹{m.data.basePay.toLocaleString('en-IN')}
-                                                            </div>
-                                                        </div>
-                                                        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5">
-                                                            <div className="text-[10px] font-bold uppercase text-emerald-700">Next Increment (+3%)</div>
-                                                            <div className="text-sm font-black text-emerald-800 tabular-nums mt-0.5">
-                                                                {m.nextPay ? `₹${m.nextPay.toLocaleString('en-IN')}` : 'Max Stage'}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        onClick={() => focusMatchedLevelsInTable([m.lvl])}
-                                                        className="w-full h-9 rounded-xl border-slate-200 hover:bg-slate-900 hover:text-white font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
-                                                    >
-                                                        View S-{m.lvl} Full Progression Table
-                                                        <ArrowRight size={13} />
-                                                    </Button>
-                                                </CardContent>
-                                            </Card>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        ) : (
-                            <Card className="border-amber-200 bg-amber-50/70 rounded-2xl">
-                                <CardContent className="p-5 text-center space-y-1.5">
-                                    <div className="text-sm font-extrabold text-amber-950">
-                                        No exact match found for ₹{parsedCurrentPay.toLocaleString('en-IN')}
-                                    </div>
-                                    <p className="text-xs text-amber-800">
-                                        This value does not appear as an exact stage cell in Maharashtra 7th Pay Commission Levels S-1 to S-31. Try a standard matrix value like ₹32,000, ₹35,400, or ₹41,800.
-                                    </p>
-                                </CardContent>
-                            </Card>
-                        )}
-                    </div>
-                ) : (
                 <div className="grid grid-cols-1 xl:grid-cols-4 gap-5">
 
                     {/* Left Panel: Multi-Select Level Explorer (Max 3) */}
@@ -457,41 +223,6 @@ export default function PayScalePage() {
 
                     {/* Right Panel: Side-by-Side Comparison Matrix */}
                     <div className="xl:col-span-3 space-y-4">
-
-                        {/* Compact Quick Lookup Banner */}
-                        <div className="p-3.5 bg-white border border-slate-200/80 rounded-xl shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                                <Layers size={16} className="text-blue-600 shrink-0" />
-                                <span className="text-xs sm:text-sm font-bold text-slate-800">
-                                    Quick Highlight in Table
-                                </span>
-                                {hasSearchPay && matchedPayLevels.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('finder')}
-                                        className="text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-full cursor-pointer"
-                                    >
-                                        Found in {matchedPayLevels.map(m => `S-${m.lvl}`).join(', ')} →
-                                    </button>
-                                )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Input
-                                    type="number"
-                                    placeholder="Enter Basic e.g. 32000"
-                                    value={currentPayInput}
-                                    onChange={(e) => setCurrentPayInput(e.target.value)}
-                                    className="w-full sm:w-48 bg-slate-50 border-slate-200 font-semibold text-xs sm:text-sm h-9"
-                                />
-                                {matchedPayLevels
-                                    .filter(m => selectedLevels.includes(m.lvl))
-                                    .map(m => (
-                                        <span key={m.lvl} className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
-                                            S-{m.lvl}: Stage {m.stageIndex + 1}
-                                        </span>
-                                    ))}
-                            </div>
-                        </div>
 
                         {/* Side-by-Side Comparison Table */}
                         <Card className="border-slate-300 shadow-sm rounded-2xl overflow-hidden flex flex-col bg-white p-0">
@@ -547,7 +278,6 @@ export default function PayScalePage() {
                     </div>
 
                 </div>
-                )}
             </div>
         </div>
     );
