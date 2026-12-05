@@ -102,7 +102,7 @@ class GeminiService:
         return text.strip()
 
     def ocr_image_bytes(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
-        """Extract Marathi & English text from a scanned page image using Gemini Flash Lite."""
+        """Extract Marathi & English rules, numbers, dates, and key points from a scanned page."""
         endpoint = f"{GEMINI_BASE_URL}/{settings.gemini_primary_llm}:generateContent"
         b64_data = base64.b64encode(image_bytes).decode("ascii")
         payload = {
@@ -111,11 +111,11 @@ class GeminiService:
                     "parts": [
                         {
                             "text": (
-                                "Transcribe all readable Marathi and English text from this government "
-                                "document page accurately. Return only the plain text without commentary."
+                                "Read this Maharashtra Government document page and list all rules, "
+                                "headings, dates, numbers, tables, and key points clearly in Marathi and English."
                             )
                         },
-                        {"inline_data": {"mime_type": mime_type, "data": b64_data}},
+                        {"inlineData": {"mimeType": mime_type, "data": b64_data}},
                     ]
                 }
             ],
