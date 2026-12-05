@@ -1,3 +1,4 @@
+import base64
 import time
 
 import httpx
@@ -99,6 +100,44 @@ class GeminiService:
         parts = candidates[0].get("content", {}).get("parts", [])
         text = "".join(p.get("text", "") for p in parts if "text" in p)
         return text.strip()
+
+    def ocr_image_bytes(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+        """Extract Marathi & English text from a scanned page image using Gemini Flash Lite."""
+        endpoint = f"{GEMINI_BASE_URL}/{settings.gemini_primary_llm}:generateContent"
+        b64_data = base64.b64encode(image_bytes).decode("ascii")
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {
+                            "text": (
+                                "Transcribe all readable Marathi and English text from this government "
+                                "document page accurately. Return only the plain text without commentary."
+                            )
+                        },
+                        {"inline_data": {"mime_type": mime_type, "data": b64_data}},
+                    ]
+                }
+            ],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 2048},
+        }
+
+        with httpx.Client(timeout=45.0) as client:
+            for attempt in range(6):
+                resp = client.post(endpoint, headers=self.headers, json=payload)
+                if resp.status_code == 429 and attempt < 5:
+                    retry_after = resp.headers.get("retry-after")
+                    wait_sec = int(retry_after) if retry_after and retry_after.isdigit() else 15 * (attempt + 1)
+                    time.sleep(min(wait_sec, 65))
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                candidates = data.get("candidates", [])
+                if not candidates:
+                    return ""
+                parts = candidates[0].get("content", {}).get("parts", [])
+                return "".join(p.get("text", "") for p in parts if "text" in p).strip()
+        return ""
 
 
 gemini_service = GeminiService()

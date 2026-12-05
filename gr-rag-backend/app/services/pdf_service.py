@@ -12,6 +12,7 @@ from bs4 import BeautifulSoup
 from PIL import Image
 
 from app.config import settings
+from app.services.gemini_service import gemini_service
 from app.utils.text_utils import needs_ocr_for_page, normalize_digits_and_whitespace
 
 OFFICIAL_GOV_SUFFIXES = (".gov.in", ".maharashtra.gov.in", ".nic.in")
@@ -175,17 +176,25 @@ def extract_pages_from_pdf(pdf_bytes: bytes, max_pages: int | None = None) -> tu
         ocr_used = False
 
         if needs_ocr_for_page(raw_text):
+            pix = page.get_pixmap(dpi=180)
+            png_bytes = pix.tobytes("png")
+            ocr_text = ""
             try:
-                pix = page.get_pixmap(dpi=220)
-                img = Image.open(io.BytesIO(pix.tobytes("png")))
+                img = Image.open(io.BytesIO(png_bytes))
                 ocr_text = pytesseract.image_to_string(img, lang="mar+eng")
-                if len(ocr_text.strip()) > len(raw_text.strip()):
-                    raw_text = ocr_text
-                    ocr_used = True
-                    any_ocr = True
             except Exception:
-                # Keep extracted text if Tesseract binary/traineddata is unavailable on host
-                pass
+                ocr_text = ""
+
+            if len(ocr_text.strip()) < 20:
+                try:
+                    ocr_text = gemini_service.ocr_image_bytes(png_bytes)
+                except Exception:
+                    ocr_text = ""
+
+            if len(ocr_text.strip()) > len(raw_text.strip()):
+                raw_text = ocr_text
+                ocr_used = True
+                any_ocr = True
 
         cleaned = normalize_digits_and_whitespace(raw_text)
         if cleaned:
