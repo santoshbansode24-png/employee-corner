@@ -248,7 +248,7 @@ export default function RuleAndDocumentFinderPage() {
 
                 {/* 1. Clear 3-Second Guided Header */}
                 <Card className="border-indigo-100 shadow-sm rounded-2xl bg-gradient-to-br from-white via-indigo-50/40 to-sky-50/50">
-                    <CardContent className="p-4 sm:p-5 space-y-3">
+                    <CardContent className="p-4 sm:p-5">
                         <div className="flex items-start gap-3">
                             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
                                 <BookOpenCheck size={20} />
@@ -261,20 +261,6 @@ export default function RuleAndDocumentFinderPage() {
                                     Ask any question in Marathi or English — get exact answers from uploaded rules &amp; PDFs with Page No. and 1-click download.
                                 </p>
                             </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-bold text-slate-600">
-                            <span className="bg-white border border-indigo-200/80 text-indigo-700 px-2.5 py-1 rounded-full">
-                                ① Ask Question
-                            </span>
-                            <span className="text-slate-400">→</span>
-                            <span className="bg-white border border-emerald-200/80 text-emerald-700 px-2.5 py-1 rounded-full">
-                                ② Get Answer + Page No.
-                            </span>
-                            <span className="text-slate-400">→</span>
-                            <span className="bg-white border border-blue-200/80 text-blue-700 px-2.5 py-1 rounded-full">
-                                ③ Download PDF
-                            </span>
                         </div>
                     </CardContent>
                 </Card>
@@ -574,10 +560,10 @@ export default function RuleAndDocumentFinderPage() {
                     </Card>
                 )}
 
-                {/* 4. Always-Visible Shared Document Pocket */}
+                {/* 4. Compact Shared Document Pocket Upload Card */}
                 <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
-                    <CardContent className="p-4 sm:p-5 space-y-3.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <CardContent className="p-4 sm:p-5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
                                     <FolderOpen size={17} className="text-emerald-600" />
@@ -613,67 +599,6 @@ export default function RuleAndDocumentFinderPage() {
                                 </Button>
                             </div>
                         </div>
-
-                        {vaultDocs.length === 0 ? (
-                            <div className="text-center py-6 text-xs sm:text-sm text-slate-500">
-                                No documents yet. Tap <strong>+ Upload PDF</strong> or <strong>+ Add Link</strong> to add your first rulebook or circular!
-                            </div>
-                        ) : (
-                            <div className="space-y-2">
-                                {vaultDocs.map((doc) => {
-                                    const dlUrl = doc.download_url || doc.source_url || "";
-                                    const isSelected = selectedDoc?.id === doc.id;
-                                    return (
-                                        <div
-                                            key={doc.id}
-                                            className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                                                isSelected
-                                                    ? "bg-emerald-50/70 border-emerald-300"
-                                                    : "bg-slate-50 border-slate-200/90"
-                                            }`}
-                                        >
-                                            <div className="min-w-0 space-y-0.5">
-                                                <div className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
-                                                    <FileText size={14} className="text-indigo-600 shrink-0" />
-                                                    <span className="truncate">{doc.title}</span>
-                                                </div>
-                                                <div className="text-[11px] text-slate-500 font-medium">
-                                                    {doc.page_count} {doc.page_count === 1 ? "page" : "pages"} • Added {doc.upload_date}
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center gap-2 shrink-0">
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        setSelectedDoc(doc);
-                                                        setResult(null);
-                                                        searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                                                        searchInputRef.current?.focus();
-                                                    }}
-                                                    className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer"
-                                                >
-                                                    Ask This Doc
-                                                </Button>
-                                                {dlUrl && (
-                                                    <a
-                                                        href={dlUrl}
-                                                        download
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs"
-                                                    >
-                                                        <Download size={13} />
-                                                        Download
-                                                    </a>
-                                                )}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
                     </CardContent>
                 </Card>
             </div>
