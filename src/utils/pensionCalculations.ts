@@ -130,10 +130,10 @@ export const calculatePensionLogic = (formData: PensionFormData): PensionResult 
     // DA Amount for Gratuity & Leave Encashment
     const daAmount = Math.round(basicPay * daRate / 100);
 
-    // Gratuity (DCRG) = (Basic Pay + DA) × 1/4 × completed 6-monthly periods (Max 66 half years / 16.5 months emoluments)
+    // Gratuity (DCRG) = Basic Pay × 1/4 × completed 6-monthly periods (Max 66 half years / 16.5 months emoluments)
     // Under 7th CPC: Max limit = ₹25,00,000 when DA >= 50%, otherwise ₹20,00,000
     const maxGratuityLimit = daRate >= 50 ? 2500000 : 2000000;
-    const gratuityCalculated = Math.round((basicPay + daAmount) * 0.25 * cappedSixMonthPeriods);
+    const gratuityCalculated = Math.round(basicPay * 0.25 * cappedSixMonthPeriods);
     const gratuity = Math.min(gratuityCalculated, maxGratuityLimit);
 
     // Leave Encashment = (Basic + DA) / 30 × leave days (max 300 days)

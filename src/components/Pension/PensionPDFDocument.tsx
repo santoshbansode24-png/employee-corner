@@ -181,7 +181,7 @@ const PensionPDFDocument: React.FC<PensionPDFProps> = ({ result }) => {
                         <Text style={[styles.colRight, { color: '#065f46' }]}>Amount (₹)</Text>
                     </View>
                     {renderTableRow('Commutation of Pension (CVP - 40% Commuted Value)', result.cvp)}
-                    {renderTableRow('Retirement Gratuity / DCRG (Basic + DA × Qualifying Half Years)', result.gratuity)}
+                    {renderTableRow('Retirement Gratuity / DCRG (Basic Pay × 1/4 × Qualifying Half Years)', result.gratuity)}
                     {renderTableRow(`Earned Leave Encashment (${result.earnedLeave} Days)`, result.leaveEncashment)}
                     <View style={[styles.tableRow, styles.totalRow]}>
                         <Text style={[styles.colLeft, { fontWeight: 'bold', color: '#065f46' }]}>TOTAL TERMINAL RETIREMENT INFLOW</Text>
