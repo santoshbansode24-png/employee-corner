@@ -33,6 +33,7 @@ interface DueDrawnProps {
     pauseTo?: string;
     onToggleChange?: (key: string, val: any) => void;
     payCommission?: string;
+    drawnIs6thPay?: boolean;
 }
 
 const DueDrawnCard: React.FC<DueDrawnProps> = ({ 
@@ -59,7 +60,8 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
     pauseFrom = '',
     pauseTo = '',
     onToggleChange,
-    payCommission = '7th'
+    payCommission = '7th',
+    drawnIs6thPay = false
 }) => {
     const isDue = type === 'due';
     const Icon = isDue ? Landmark : TrendingDown;
@@ -84,10 +86,11 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
             startMonth = parts[1];
         }
     }
-    const is6thCPC = payCommission === '6th';
+    const is6thCPC = payCommission === '6th' || (!isDue && Boolean(drawnIs6thPay));
+    const effectivePayCommission = is6thCPC ? '6th' : payCommission;
     const effectiveDaForPreview = daAmt && !isNaN(parseFloat(daAmt))
         ? parseFloat(daAmt)
-        : (autoDAMaharashtra ? getMaharashtraDARate(startMonth, startYear, payCommission) : 0);
+        : (autoDAMaharashtra ? getMaharashtraDARate(startMonth, startYear, effectivePayCommission) : 0);
     const rateX = is6thCPC ? getMaharashtra6thCPCHRARate('X') : getMaharashtraHRARate(startMonth, startYear, 'X', effectiveDaForPreview);
     const rateY = is6thCPC ? getMaharashtra6thCPCHRARate('Y') : getMaharashtraHRARate(startMonth, startYear, 'Y', effectiveDaForPreview);
     const rateZ = is6thCPC ? getMaharashtra6thCPCHRARate('Z') : getMaharashtraHRARate(startMonth, startYear, 'Z', effectiveDaForPreview);
@@ -96,20 +99,41 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
         : getMaharashtraHRARate(startMonth, startYear, cityCategory || 'Z', effectiveDaForPreview);
     const labelColor = isDue ? 'text-emerald-700' : 'text-orange-600';
     const focusRing = isDue ? 'focus-within:ring-emerald-500 focus-within:border-emerald-500' : 'focus-within:ring-orange-500 focus-within:border-orange-500';
+    const totalBasicPreview = (parseFloat(components.pay?.[0]?.amount) || 0) + (parseFloat(components.gradePay?.[0]?.amount) || 0);
 
     return (
         <Card className={`shadow-sm border-2 ${cardBorderColor} h-full flex flex-col rounded-xl overflow-hidden`}>
             <CardHeader className={`${isDue ? 'bg-emerald-600' : 'bg-[#ea580c]'} pb-4 pt-5 px-6`}>
-                <div className="flex items-start gap-4">
-                    <div className="bg-white/20 p-3 rounded-lg mt-1">
-                        <Icon size={28} className="text-white" strokeWidth={2} />
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="flex items-start gap-4">
+                        <div className="bg-white/20 p-3 rounded-lg mt-1">
+                            <Icon size={28} className="text-white" strokeWidth={2} />
+                        </div>
+                        <div>
+                            <CardTitle className={`text-xl font-extrabold uppercase tracking-wide ${titleColor} mb-1 drop-shadow-sm`}>{title}</CardTitle>
+                            <p className="text-sm text-white/90 font-medium tracking-wider">
+                                {subtitle}
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <CardTitle className={`text-xl font-extrabold uppercase tracking-wide ${titleColor} mb-1 drop-shadow-sm`}>{title}</CardTitle>
-                        <p className="text-sm text-white/90 font-medium tracking-wider">
-                            {subtitle}
-                        </p>
-                    </div>
+                    {!isDue && payCommission !== '6th' && onToggleChange && (
+                        <label
+                            className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border cursor-pointer select-none transition-all shadow-xs ${
+                                drawnIs6thPay
+                                    ? 'bg-amber-100 text-amber-950 border-amber-300'
+                                    : 'bg-white/15 text-white border-white/30 hover:bg-white/25'
+                            }`}
+                            title="Tick if salary was drawn under 6th Pay Commission (Pay Band + Grade Pay, 6th Pay DA, ₹10 increment rounding)"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={drawnIs6thPay}
+                                onChange={(e) => onToggleChange('drawnIs6thPay', e.target.checked)}
+                                className="w-4 h-4 accent-amber-600 rounded cursor-pointer"
+                            />
+                            <span>6th Pay Commission</span>
+                        </label>
+                    )}
                 </div>
             </CardHeader>
             <CardContent className="pt-8 px-6 flex-grow flex flex-col gap-5">
@@ -193,25 +217,37 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                 )}
                 
                 {is6thCPC && (
-                    <ComponentInputGroup
-                        type={type}
-                        compKey="gradePay"
-                        label="Grade Pay (G.P)"
-                        inputClass={inputClass}
-                        items={components.gradePay}
-                        updateComponent={updateComponent}
-                        fromMonth={fromMonth}
-                        cityCategory={cityCategory}
-                        isAutoDA={false}
-                        isAutoHRA={false}
-                    />
+                    <div className="space-y-2.5">
+                        <ComponentInputGroup
+                            type={type}
+                            compKey="gradePay"
+                            label="Grade Pay (G.P)"
+                            inputClass={inputClass}
+                            items={components.gradePay}
+                            updateComponent={updateComponent}
+                            fromMonth={fromMonth}
+                            cityCategory={cityCategory}
+                            isAutoDA={false}
+                            isAutoHRA={false}
+                        />
+                        <div className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs ${
+                            isDue ? 'bg-emerald-50 border-emerald-200' : 'bg-orange-50 border-orange-200'
+                        }`}>
+                            <span className={`font-bold uppercase tracking-wider ${isDue ? 'text-emerald-800' : 'text-orange-800'}`}>
+                                Total Basic (Pay + G.P.)
+                            </span>
+                            <span className={`font-black text-sm tabular-nums ${isDue ? 'text-emerald-950' : 'text-orange-950'}`}>
+                                ₹{totalBasicPreview.toLocaleString('en-IN')}
+                            </span>
+                        </div>
+                    </div>
                 )}
 
                 {includeDA && (
                     <ComponentInputGroup 
                         type={type}
                         compKey="daRate"
-                        label={`DA Rate ${autoDAMaharashtra ? '(Auto)' : ''}`}
+                        label={`DA Rate ${autoDAMaharashtra ? (is6thCPC ? '(Auto 6th Pay)' : '(Auto)') : ''}`}
                         inputClass={inputClass}
                         items={components.daRate}
                         updateComponent={updateComponent}
@@ -219,7 +255,7 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                         cityCategory={cityCategory}
                         isAutoDA={autoDAMaharashtra}
                         isAutoHRA={false}
-                        payCommission={payCommission}
+                        payCommission={effectivePayCommission}
                     />
                 )}
 

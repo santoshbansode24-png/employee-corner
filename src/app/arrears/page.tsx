@@ -8,56 +8,54 @@ import ConfigurationCard from '@/components/Arrears/ConfigurationCard';
 import DueDrawnCard from '@/components/Arrears/DueDrawnCard';
 import ArrearsPreviewSection from '@/components/Arrears/ArrearsPreviewSection';
 import ArrearsPDFDownloadButton from '@/components/Arrears/ArrearsPDFDownloadButton';
-import { Landmark, Sparkles } from 'lucide-react';
+import { Landmark, Sparkles, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+
+const INITIAL_BASIC_INFO = {
+    empName: '',
+    designation: '',
+    fromMonth: '',
+    toMonth: '',
+    orderNo: '',
+    category: 'NPS',
+    incrementMonth: 'July',
+    cityCategory: 'Z',
+    payCommission: '7th'
+};
+
+const INITIAL_TOGGLES = {
+    autoDAMaharashtra: true,
+    autoHRAMaharashtra: true,
+    promotionEnabled: false,
+    includeTA: true,
+    includeHRA: true,
+    includeDA: true,
+    dueIncrementEnabled: true,
+    duePauseIncrement: false,
+    duePauseFrom: '',
+    duePauseTo: '',
+    drawnIncrementEnabled: true,
+    drawnPauseIncrement: false,
+    drawnPauseFrom: '',
+    drawnPauseTo: '',
+    drawnIs6thPay: false
+};
+
+const createInitialComponents = () => ({
+    pay: [{ amount: '', from: '' }],
+    gradePay: [{ amount: '', from: '' }],
+    daRate: [{ amount: '', from: '' }],
+    hraRate: [{ amount: '', from: '' }],
+    ta: [{ amount: '', from: '' }]
+});
 
 export default function ArrearsPage() {
     const [isTableExpanded, setIsTableExpanded] = useState(true);
 
-    const [basicInfo, setBasicInfo] = useState({
-        empName: '', 
-        designation: '', 
-        fromMonth: '', 
-        toMonth: '',
-        orderNo: '', 
-        category: 'NPS', 
-        incrementMonth: 'July', 
-        cityCategory: 'Z',
-        payCommission: '7th'
-    });
-
-    const [toggles, setToggles] = useState({
-        autoDAMaharashtra: true,
-        autoHRAMaharashtra: true,
-        promotionEnabled: false,
-        includeTA: true,
-        includeHRA: true,
-        includeDA: true,
-        dueIncrementEnabled: true,
-        duePauseIncrement: false,
-        duePauseFrom: '',
-        duePauseTo: '',
-        drawnIncrementEnabled: true,
-        drawnPauseIncrement: false,
-        drawnPauseFrom: '',
-        drawnPauseTo: ''
-    });
-
-    const [dueComponents, setDueComponents] = useState<any>({ 
-        pay: [{ amount: '', from: '' }], 
-        gradePay: [{ amount: '', from: '' }],
-        daRate: [{ amount: '', from: '' }], 
-        hraRate: [{ amount: '', from: '' }], 
-        ta: [{ amount: '', from: '' }] 
-    });
-    
-    const [drawnComponents, setDrawnComponents] = useState<any>({ 
-        pay: [{ amount: '', from: '' }], 
-        gradePay: [{ amount: '', from: '' }],
-        daRate: [{ amount: '', from: '' }], 
-        hraRate: [{ amount: '', from: '' }], 
-        ta: [{ amount: '', from: '' }] 
-    });
+    const [basicInfo, setBasicInfo] = useState(INITIAL_BASIC_INFO);
+    const [toggles, setToggles] = useState(INITIAL_TOGGLES);
+    const [dueComponents, setDueComponents] = useState<any>(createInitialComponents);
+    const [drawnComponents, setDrawnComponents] = useState<any>(createInitialComponents);
     
     const [duePromotionPeriods, setDuePromotionPeriods] = useState<any[]>([]);
     const [drawnPromotionPeriods, setDrawnPromotionPeriods] = useState<any[]>([]);
@@ -136,46 +134,35 @@ export default function ArrearsPage() {
 
     const loadSampleData = useCallback(() => {
         setBasicInfo({
+            ...INITIAL_BASIC_INFO,
             empName: 'Suresh M. Deshmukh',
             designation: 'Senior Assistant',
             fromMonth: '2023-07-01',
             toMonth: '2024-06-30',
-            orderNo: 'महाराष्ट्र शासन वित्त विभाग शासन निर्णय क्र. वेतन-२०२४/प्र.क्र.२२',
-            category: 'NPS',
-            incrementMonth: 'July',
-            cityCategory: 'Z',
-            payCommission: '7th'
+            orderNo: 'महाराष्ट्र शासन वित्त विभाग शासन निर्णय क्र. वेतन-२०२४/प्र.क्र.२२'
         });
         setDueComponents({
+            ...createInitialComponents(),
             pay: [{ amount: '56100', from: '' }],
-            gradePay: [{ amount: '', from: '' }],
-            daRate: [{ amount: '', from: '' }],
-            hraRate: [{ amount: '', from: '' }],
             ta: [{ amount: '1350', from: '' }]
         });
         setDrawnComponents({
+            ...createInitialComponents(),
             pay: [{ amount: '54500', from: '' }],
-            gradePay: [{ amount: '', from: '' }],
-            daRate: [{ amount: '', from: '' }],
-            hraRate: [{ amount: '', from: '' }],
             ta: [{ amount: '1350', from: '' }]
         });
-        setToggles({
-            autoDAMaharashtra: true,
-            autoHRAMaharashtra: true,
-            promotionEnabled: false,
-            includeTA: true,
-            includeHRA: true,
-            includeDA: true,
-            dueIncrementEnabled: true,
-            duePauseIncrement: false,
-            duePauseFrom: '',
-            duePauseTo: '',
-            drawnIncrementEnabled: true,
-            drawnPauseIncrement: false,
-            drawnPauseFrom: '',
-            drawnPauseTo: ''
-        });
+        setToggles(INITIAL_TOGGLES);
+    }, []);
+
+    const resetAllData = useCallback(() => {
+        setBasicInfo(INITIAL_BASIC_INFO);
+        setDueComponents(createInitialComponents());
+        setDrawnComponents(createInitialComponents());
+        setDuePromotionPeriods([]);
+        setDrawnPromotionPeriods([]);
+        setCustomColumns([]);
+        setNewColumn({ label: '', type: 'manual', percent: 0 });
+        setToggles(INITIAL_TOGGLES);
     }, []);
 
     // Combine all calculation dependencies into a single state and debounce together
@@ -215,16 +202,29 @@ export default function ArrearsPage() {
                         </h1>
                     </div>
 
-                    <Button
-                        type="button"
-                        onClick={loadSampleData}
-                        variant="outline"
-                        size="sm"
-                        className="flex items-center gap-1.5 border-blue-200 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
-                    >
-                        <Sparkles size={14} className="text-blue-600" />
-                        Load Sample Scenario
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            type="button"
+                            onClick={resetAllData}
+                            variant="outline"
+                            size="sm"
+                            className="flex items-center gap-1.5 border-rose-200 text-rose-700 bg-rose-50/50 hover:bg-rose-100/60 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
+                            title="Clear all entered data and arrears statement"
+                        >
+                            <RotateCcw size={14} className="text-rose-600" />
+                            Reset / Clear
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={loadSampleData}
+                            variant="outline"
+                            size="sm"
+                            className="flex items-center gap-1.5 border-blue-200 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
+                        >
+                            <Sparkles size={14} className="text-blue-600" />
+                            Load Sample Scenario
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Input Forms Grid */}
@@ -279,6 +279,7 @@ export default function ArrearsPage() {
                         pauseTo={toggles.duePauseTo}
                         onToggleChange={handleToggleChange}
                         payCommission={basicInfo.payCommission}
+                        drawnIs6thPay={toggles.drawnIs6thPay}
                     />
 
                     <DueDrawnCard 
@@ -306,6 +307,7 @@ export default function ArrearsPage() {
                         pauseTo={toggles.drawnPauseTo}
                         onToggleChange={handleToggleChange}
                         payCommission={basicInfo.payCommission}
+                        drawnIs6thPay={toggles.drawnIs6thPay}
                     />
                 </div>
 
