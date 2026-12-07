@@ -23,7 +23,8 @@ export default function ArrearsPage() {
         orderNo: '', 
         category: 'NPS', 
         incrementMonth: 'July', 
-        cityCategory: 'Z'
+        cityCategory: 'Z',
+        payCommission: '7th'
     });
 
     const [toggles, setToggles] = useState({
@@ -45,6 +46,7 @@ export default function ArrearsPage() {
 
     const [dueComponents, setDueComponents] = useState<any>({ 
         pay: [{ amount: '', from: '' }], 
+        gradePay: [{ amount: '', from: '' }],
         daRate: [{ amount: '', from: '' }], 
         hraRate: [{ amount: '', from: '' }], 
         ta: [{ amount: '', from: '' }] 
@@ -52,6 +54,7 @@ export default function ArrearsPage() {
     
     const [drawnComponents, setDrawnComponents] = useState<any>({ 
         pay: [{ amount: '', from: '' }], 
+        gradePay: [{ amount: '', from: '' }],
         daRate: [{ amount: '', from: '' }], 
         hraRate: [{ amount: '', from: '' }], 
         ta: [{ amount: '', from: '' }] 
@@ -99,7 +102,7 @@ export default function ArrearsPage() {
     }, []);
 
     const handleAddPeriod = useCallback((type: string) => {
-        const newPeriod = { from: '', pay: '', daRate: '', hraRate: '', hraCity: '', ta: '', pauseIncrement: false, custom: {} };
+        const newPeriod = { from: '', pay: '', gradePay: '', daRate: '', hraRate: '', hraCity: '', ta: '', pauseIncrement: false, custom: {} };
         if (type === 'due') {
             setDuePromotionPeriods(prev => [...prev, newPeriod]);
         } else {
@@ -141,16 +144,19 @@ export default function ArrearsPage() {
             orderNo: 'महाराष्ट्र शासन वित्त विभाग शासन निर्णय क्र. वेतन-२०२४/प्र.क्र.२२',
             category: 'NPS',
             incrementMonth: 'July',
-            cityCategory: 'Z'
+            cityCategory: 'Z',
+            payCommission: '7th'
         });
         setDueComponents({
             pay: [{ amount: '56100', from: '' }],
+            gradePay: [{ amount: '', from: '' }],
             daRate: [{ amount: '', from: '' }],
             hraRate: [{ amount: '', from: '' }],
             ta: [{ amount: '1350', from: '' }]
         });
         setDrawnComponents({
             pay: [{ amount: '54500', from: '' }],
+            gradePay: [{ amount: '', from: '' }],
             daRate: [{ amount: '', from: '' }],
             hraRate: [{ amount: '', from: '' }],
             ta: [{ amount: '1350', from: '' }]
@@ -247,6 +253,7 @@ export default function ArrearsPage() {
                         includeTA={toggles.includeTA}
                         includeHRA={toggles.includeHRA}
                         includeDA={toggles.includeDA}
+                        payCommission={basicInfo.payCommission}
                     />
                     
                     <DueDrawnCard 
@@ -273,6 +280,7 @@ export default function ArrearsPage() {
                         pauseFrom={toggles.duePauseFrom}
                         pauseTo={toggles.duePauseTo}
                         onToggleChange={handleToggleChange}
+                        payCommission={basicInfo.payCommission}
                     />
 
                     <DueDrawnCard 
@@ -299,6 +307,7 @@ export default function ArrearsPage() {
                         pauseFrom={toggles.drawnPauseFrom}
                         pauseTo={toggles.drawnPauseTo}
                         onToggleChange={handleToggleChange}
+                        payCommission={basicInfo.payCommission}
                     />
                 </div>
 
@@ -313,6 +322,7 @@ export default function ArrearsPage() {
                     fromMonth={debouncedCalcInput.basicInfo.fromMonth}
                     toMonth={debouncedCalcInput.basicInfo.toMonth}
                     toggles={debouncedCalcInput.toggles}
+                    payCommission={debouncedCalcInput.basicInfo.payCommission}
                 />
 
                 {/* PDF Generation Download CTA (On-Demand) */}

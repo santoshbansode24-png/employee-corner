@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Landmark, TrendingDown, Trash2, PauseCircle } from "lucide-react";
 import ComponentInputGroup from './ComponentInputGroup';
 import { DateInput } from "@/components/ui/date-input";
-import { getMaharashtraDARate, getMaharashtraHRARate } from '@/utils/arrearsCalculations';
+import { getMaharashtraDARate, getMaharashtraHRARate, getMaharashtra6thCPCHRARate } from '@/utils/arrearsCalculations';
 
 interface DueDrawnProps {
     type: 'due' | 'drawn';
@@ -32,6 +32,7 @@ interface DueDrawnProps {
     pauseFrom?: string;
     pauseTo?: string;
     onToggleChange?: (key: string, val: any) => void;
+    payCommission?: string;
 }
 
 const DueDrawnCard: React.FC<DueDrawnProps> = ({ 
@@ -57,7 +58,8 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
     pauseIncrement = false,
     pauseFrom = '',
     pauseTo = '',
-    onToggleChange
+    onToggleChange,
+    payCommission = '7th'
 }) => {
     const isDue = type === 'due';
     const Icon = isDue ? Landmark : TrendingDown;
@@ -82,13 +84,16 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
             startMonth = parts[1];
         }
     }
+    const is6thCPC = payCommission === '6th';
     const effectiveDaForPreview = daAmt && !isNaN(parseFloat(daAmt))
         ? parseFloat(daAmt)
-        : (autoDAMaharashtra ? getMaharashtraDARate(startMonth, startYear) : 0);
-    const rateX = getMaharashtraHRARate(startMonth, startYear, 'X', effectiveDaForPreview);
-    const rateY = getMaharashtraHRARate(startMonth, startYear, 'Y', effectiveDaForPreview);
-    const rateZ = getMaharashtraHRARate(startMonth, startYear, 'Z', effectiveDaForPreview);
-    const globalCityRate = getMaharashtraHRARate(startMonth, startYear, cityCategory || 'Z', effectiveDaForPreview);
+        : (autoDAMaharashtra ? getMaharashtraDARate(startMonth, startYear, payCommission) : 0);
+    const rateX = is6thCPC ? getMaharashtra6thCPCHRARate('X') : getMaharashtraHRARate(startMonth, startYear, 'X', effectiveDaForPreview);
+    const rateY = is6thCPC ? getMaharashtra6thCPCHRARate('Y') : getMaharashtraHRARate(startMonth, startYear, 'Y', effectiveDaForPreview);
+    const rateZ = is6thCPC ? getMaharashtra6thCPCHRARate('Z') : getMaharashtraHRARate(startMonth, startYear, 'Z', effectiveDaForPreview);
+    const globalCityRate = is6thCPC
+        ? getMaharashtra6thCPCHRARate(cityCategory || 'Z')
+        : getMaharashtraHRARate(startMonth, startYear, cityCategory || 'Z', effectiveDaForPreview);
     const labelColor = isDue ? 'text-emerald-700' : 'text-orange-600';
     const focusRing = isDue ? 'focus-within:ring-emerald-500 focus-within:border-emerald-500' : 'focus-within:ring-orange-500 focus-within:border-orange-500';
 
@@ -187,6 +192,21 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                     </div>
                 )}
                 
+                {is6thCPC && (
+                    <ComponentInputGroup
+                        type={type}
+                        compKey="gradePay"
+                        label="Grade Pay (G.P)"
+                        inputClass={inputClass}
+                        items={components.gradePay}
+                        updateComponent={updateComponent}
+                        fromMonth={fromMonth}
+                        cityCategory={cityCategory}
+                        isAutoDA={false}
+                        isAutoHRA={false}
+                    />
+                )}
+
                 {includeDA && (
                     <ComponentInputGroup 
                         type={type}
@@ -199,6 +219,7 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                         cityCategory={cityCategory}
                         isAutoDA={autoDAMaharashtra}
                         isAutoHRA={false}
+                        payCommission={payCommission}
                     />
                 )}
 
@@ -316,6 +337,18 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                                             className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
                                         />
                                     </div>
+                                    {is6thCPC && (
+                                        <div className="col-span-1 sm:col-span-2">
+                                            <label className="text-[10px] font-semibold text-gray-600 block mb-1">Grade Pay (G.P ₹)</label>
+                                            <input 
+                                                type="number" 
+                                                placeholder="G.P" 
+                                                value={period.gradePay ?? ''} 
+                                                onChange={(e) => updatePromotionPeriod(type, idx, 'gradePay', e.target.value === '' ? '' : Number(e.target.value))} 
+                                                className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 h-9 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-opacity-50"
+                                            />
+                                        </div>
+                                    )}
                                     {includeDA && (
                                         <div className="col-span-1 sm:col-span-2">
                                             <label className="text-[10px] font-semibold text-gray-600 block mb-1">DA (%)</label>

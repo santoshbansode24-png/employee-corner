@@ -49,7 +49,57 @@ export const getMaharashtraHRARate = (month: number, year: number, category: str
     return zRate;
 };
 
-export const getMaharashtraDARate = (month: number, year: number) => {
+export const DA_RATES_6TH_CPC = [
+    { date: '2006-01-01', rate: 0 },
+    { date: '2006-07-01', rate: 2 },
+    { date: '2007-01-01', rate: 6 },
+    { date: '2007-07-01', rate: 9 },
+    { date: '2008-01-01', rate: 12 },
+    { date: '2008-07-01', rate: 16 },
+    { date: '2009-01-01', rate: 22 },
+    { date: '2009-07-01', rate: 27 },
+    { date: '2010-06-01', rate: 35 },
+    { date: '2010-11-01', rate: 45 },
+    { date: '2011-05-01', rate: 51 },
+    { date: '2011-10-01', rate: 58 },
+    { date: '2012-01-01', rate: 65 },
+    { date: '2012-07-01', rate: 72 },
+    { date: '2013-01-01', rate: 80 },
+    { date: '2013-07-01', rate: 90 },
+    { date: '2014-01-01', rate: 100 },
+    { date: '2014-07-01', rate: 107 },
+    { date: '2015-01-01', rate: 113 },
+    { date: '2015-07-01', rate: 119 },
+    { date: '2016-01-01', rate: 125 },
+    { date: '2016-07-01', rate: 132 },
+    { date: '2017-01-01', rate: 136 },
+    { date: '2017-07-01', rate: 139 },
+    { date: '2018-01-01', rate: 142 },
+];
+
+export const getMaharashtra6thCPCDARate = (month: number, year: number) => {
+    const dateStr = `${year}-${String(month).padStart(2, '0')}-01`;
+    let rate = 0;
+    for (const item of DA_RATES_6TH_CPC) {
+        if (dateStr >= item.date) {
+            rate = item.rate;
+        } else {
+            break;
+        }
+    }
+    return rate;
+};
+
+export const getMaharashtra6thCPCHRARate = (category: string) => {
+    if (category === 'X') return 30;
+    if (category === 'Y') return 20;
+    return 10;
+};
+
+export const getMaharashtraDARate = (month: number, year: number, payCommission: string = '7th') => {
+    if (payCommission === '6th') {
+        return getMaharashtra6thCPCDARate(month, year);
+    }
     const dateStr = `${year}-${String(month).padStart(2, '0')}-01`;
     let rate = 0;
     for (let item of DA_RATES_MAHARASHTRA) {
@@ -328,8 +378,12 @@ export const calculateArrearsLogic = (params: any) => {
     const results: any[] = [];
     if (periods.length === 0) return results;
 
+    const is6thCPC = basicInfo.payCommission === '6th';
+
     let runningPay = (dueComponents.pay && dueComponents.pay.length > 0) ? parseFloat(dueComponents.pay[0].amount) || 0 : 0;
+    let runningGP = is6thCPC && dueComponents.gradePay && dueComponents.gradePay.length > 0 ? parseFloat(dueComponents.gradePay[0].amount) || 0 : 0;
     let runningDrawnPay = (drawnComponents.pay && drawnComponents.pay.length > 0) ? parseFloat(drawnComponents.pay[0].amount) || 0 : 0;
+    let runningDrawnGP = is6thCPC && drawnComponents.gradePay && drawnComponents.gradePay.length > 0 ? parseFloat(drawnComponents.gradePay[0].amount) || 0 : 0;
 
     // If an initial promotion is already active before or on the first period, apply it
     const firstPeriodStart = periods[0].startDateStr;
@@ -337,9 +391,15 @@ export const calculateArrearsLogic = (params: any) => {
     if (initialDuePromo && parseFloat(initialDuePromo.pay) > 0) {
         runningPay = parseFloat(initialDuePromo.pay);
     }
+    if (is6thCPC && initialDuePromo && initialDuePromo.gradePay !== undefined && initialDuePromo.gradePay !== '' && !isNaN(parseFloat(initialDuePromo.gradePay))) {
+        runningGP = parseFloat(initialDuePromo.gradePay);
+    }
     const initialDrawnPromo = getActivePromotionForDate(drawnPromotionPeriods, firstPeriodStart);
     if (initialDrawnPromo && parseFloat(initialDrawnPromo.pay) > 0) {
         runningDrawnPay = parseFloat(initialDrawnPromo.pay);
+    }
+    if (is6thCPC && initialDrawnPromo && initialDrawnPromo.gradePay !== undefined && initialDrawnPromo.gradePay !== '' && !isNaN(parseFloat(initialDrawnPromo.gradePay))) {
+        runningDrawnGP = parseFloat(initialDrawnPromo.gradePay);
     }
 
     let lastIncrementKey = '';
@@ -400,13 +460,17 @@ export const calculateArrearsLogic = (params: any) => {
             let drawnIncApplied = false;
 
             if (!isIncPaused('due', activeDuePromotion)) {
-                const incrementAmt = Math.round((runningPay * 0.03) / 100) * 100;
+                const incrementAmt = is6thCPC
+                    ? Math.ceil(((runningPay + runningGP) * 0.03) / 10) * 10
+                    : Math.round((runningPay * 0.03) / 100) * 100;
                 runningPay += incrementAmt;
                 dueIncApplied = true;
             }
 
             if (!isIncPaused('drawn', activeDrawnPromotion)) {
-                const drawnIncrementAmt = Math.round((runningDrawnPay * 0.03) / 100) * 100;
+                const drawnIncrementAmt = is6thCPC
+                    ? Math.ceil(((runningDrawnPay + runningDrawnGP) * 0.03) / 10) * 10
+                    : Math.round((runningDrawnPay * 0.03) / 100) * 100;
                 runningDrawnPay += drawnIncrementAmt;
                 drawnIncApplied = true;
             }
@@ -420,34 +484,42 @@ export const calculateArrearsLogic = (params: any) => {
         if (duePromoEntry && parseFloat(duePromoEntry.pay) > 0) {
             runningPay = parseFloat(duePromoEntry.pay);
         }
+        if (is6thCPC && duePromoEntry && duePromoEntry.gradePay !== undefined && duePromoEntry.gradePay !== '' && !isNaN(parseFloat(duePromoEntry.gradePay))) {
+            runningGP = parseFloat(duePromoEntry.gradePay);
+        }
 
         // Drawn Promotion Override starting on this period's start date
         const drawnPromoEntry = drawnPromotionPeriods.find((p: any) => p.from && normalizeDateStr(p.from) === startDateStr);
         if (drawnPromoEntry && parseFloat(drawnPromoEntry.pay) > 0) {
             runningDrawnPay = parseFloat(drawnPromoEntry.pay);
         }
+        if (is6thCPC && drawnPromoEntry && drawnPromoEntry.gradePay !== undefined && drawnPromoEntry.gradePay !== '' && !isNaN(parseFloat(drawnPromoEntry.gradePay))) {
+            runningDrawnGP = parseFloat(drawnPromoEntry.gradePay);
+        }
 
-        // Due Pro-rata / Full Pay
+        // Due Pro-rata / Full Pay & Grade Pay
         const dueMonthlyPay = runningPay;
         const duePeriodPay = isFullMonth ? dueMonthlyPay : Math.round((dueMonthlyPay * days) / totalDaysInMonth);
+        const duePeriodGP = is6thCPC ? (isFullMonth ? runningGP : Math.round((runningGP * days) / totalDaysInMonth)) : 0;
+        const dueEffectivePay = duePeriodPay + duePeriodGP;
 
         // Due DA
         let dueDARate = 0;
         let dueDAAmt = 0;
         if (includeDA) {
             let userDueDa = getValueForMonth(dueComponents.daRate, month, year);
-            dueDARate = userDueDa !== null ? userDueDa : (toggles.autoDAMaharashtra ? getMaharashtraDARate(month, year) : 0);
+            dueDARate = userDueDa !== null ? userDueDa : (toggles.autoDAMaharashtra ? getMaharashtraDARate(month, year, is6thCPC ? '6th' : '7th') : 0);
             if (activeDuePromotion && parseFloat(activeDuePromotion.daRate) > 0) {
                 dueDARate = parseFloat(activeDuePromotion.daRate);
             }
-            dueDAAmt = Math.round(duePeriodPay * dueDARate / 100);
+            dueDAAmt = Math.round(dueEffectivePay * dueDARate / 100);
         }
 
         // Helper to resolve HRA % and Amount from X/Y/Z city selection or legacy numeric override
         const computeHRA = (
             hraEntries: any[],
             activePromo: any,
-            periodPay: number,
+            effectivePay: number,
             daRate: number
         ) => {
             let effectiveCity = basicInfo.cityCategory || 'Z';
@@ -467,14 +539,18 @@ export const calculateArrearsLogic = (params: any) => {
             } else if (userHraNum !== null) {
                 hraRate = userHraNum;
             } else if (toggles.autoHRAMaharashtra || isCityStr || Boolean(activePromo?.hraCity)) {
-                hraRate = getMaharashtraHRARate(month, year, effectiveCity, daRate);
+                hraRate = is6thCPC
+                    ? getMaharashtra6thCPCHRARate(effectiveCity)
+                    : getMaharashtraHRARate(month, year, effectiveCity, daRate);
             }
 
-            const getMinHRA = (cat: string) => { if (cat === 'X') return 5400; if (cat === 'Y') return 3600; if (cat === 'Z') return 1800; return 0; };
-            const minHRA = getMinHRA(effectiveCity);
-            const proratedMinHRA = isFullMonth ? minHRA : Math.round((minHRA * days) / totalDaysInMonth);
-            let hraAmt = Math.round(periodPay * hraRate / 100);
-            if (hraRate > 0 && hraAmt < proratedMinHRA) hraAmt = proratedMinHRA;
+            let hraAmt = Math.round(effectivePay * hraRate / 100);
+            if (!is6thCPC) {
+                const getMinHRA = (cat: string) => { if (cat === 'X') return 5400; if (cat === 'Y') return 3600; if (cat === 'Z') return 1800; return 0; };
+                const minHRA = getMinHRA(effectiveCity);
+                const proratedMinHRA = isFullMonth ? minHRA : Math.round((minHRA * days) / totalDaysInMonth);
+                if (hraRate > 0 && hraAmt < proratedMinHRA) hraAmt = proratedMinHRA;
+            }
 
             return { hraRate, hraAmt };
         };
@@ -483,7 +559,7 @@ export const calculateArrearsLogic = (params: any) => {
         let dueHRA = 0;
         let dueHRAAmt = 0;
         if (includeHRA) {
-            const res = computeHRA(dueComponents.hraRate, activeDuePromotion, duePeriodPay, dueDARate);
+            const res = computeHRA(dueComponents.hraRate, activeDuePromotion, dueEffectivePay, dueDARate);
             dueHRA = res.hraRate;
             dueHRAAmt = res.hraAmt;
         }
@@ -504,9 +580,9 @@ export const calculateArrearsLogic = (params: any) => {
         customColumns.forEach((col: any) => {
             let val = 0;
             if (col.type === 'basic_percent') {
-                val = Math.round(duePeriodPay * (col.percent / 100));
+                val = Math.round(dueEffectivePay * (col.percent / 100));
             } else if (col.type === 'basic_da_percent') {
-                val = Math.round((duePeriodPay + dueDAAmt) * (col.percent / 100));
+                val = Math.round((dueEffectivePay + dueDAAmt) * (col.percent / 100));
             } else {
                 let monthlyVal = 0;
                 if (activeDuePromotion && activeDuePromotion.custom && activeDuePromotion.custom[col.id] !== undefined && activeDuePromotion.custom[col.id] !== '' && parseFloat(activeDuePromotion.custom[col.id]) > 0) {
@@ -520,29 +596,31 @@ export const calculateArrearsLogic = (params: any) => {
             dueCustomTotal += val;
         });
 
-        const dueTotal = duePeriodPay + dueDAAmt + dueHRAAmt + dueTA + dueCustomTotal;
+        const dueTotal = duePeriodPay + duePeriodGP + dueDAAmt + dueHRAAmt + dueTA + dueCustomTotal;
 
-        // Drawn Pro-rata / Full Pay
+        // Drawn Pro-rata / Full Pay & Grade Pay
         const drawnMonthlyPay = runningDrawnPay;
         const drawnPeriodPay = isFullMonth ? drawnMonthlyPay : Math.round((drawnMonthlyPay * days) / totalDaysInMonth);
+        const drawnPeriodGP = is6thCPC ? (isFullMonth ? runningDrawnGP : Math.round((runningDrawnGP * days) / totalDaysInMonth)) : 0;
+        const drawnEffectivePay = drawnPeriodPay + drawnPeriodGP;
 
         // Drawn DA
         let drawnDARate = 0;
         let drawnDAAmt = 0;
         if (includeDA) {
             let userDrawnDa = getValueForMonth(drawnComponents.daRate, month, year);
-            drawnDARate = userDrawnDa !== null ? userDrawnDa : (toggles.autoDAMaharashtra ? getMaharashtraDARate(month, year) : 0);
+            drawnDARate = userDrawnDa !== null ? userDrawnDa : (toggles.autoDAMaharashtra ? getMaharashtraDARate(month, year, is6thCPC ? '6th' : '7th') : 0);
             if (activeDrawnPromotion && parseFloat(activeDrawnPromotion.daRate) > 0) {
                 drawnDARate = parseFloat(activeDrawnPromotion.daRate);
             }
-            drawnDAAmt = Math.round(drawnPeriodPay * drawnDARate / 100);
+            drawnDAAmt = Math.round(drawnEffectivePay * drawnDARate / 100);
         }
 
         // Drawn HRA
         let drawnHRA = 0;
         let drawnHRAAmt = 0;
         if (includeHRA) {
-            const res = computeHRA(drawnComponents.hraRate, activeDrawnPromotion, drawnPeriodPay, drawnDARate);
+            const res = computeHRA(drawnComponents.hraRate, activeDrawnPromotion, drawnEffectivePay, drawnDARate);
             drawnHRA = res.hraRate;
             drawnHRAAmt = res.hraAmt;
         }
@@ -563,9 +641,9 @@ export const calculateArrearsLogic = (params: any) => {
         customColumns.forEach((col: any) => {
             let val = 0;
             if (col.type === 'basic_percent') {
-                val = Math.round(drawnPeriodPay * (col.percent / 100));
+                val = Math.round(drawnEffectivePay * (col.percent / 100));
             } else if (col.type === 'basic_da_percent') {
-                val = Math.round((drawnPeriodPay + drawnDAAmt) * (col.percent / 100));
+                val = Math.round((drawnEffectivePay + drawnDAAmt) * (col.percent / 100));
             } else {
                 let monthlyVal = 0;
                 if (activeDrawnPromotion && activeDrawnPromotion.custom && activeDrawnPromotion.custom[col.id] !== undefined && activeDrawnPromotion.custom[col.id] !== '' && parseFloat(activeDrawnPromotion.custom[col.id]) > 0) {
@@ -579,10 +657,11 @@ export const calculateArrearsLogic = (params: any) => {
             drawnCustomTotal += val;
         });
 
-        const drawnTotal = drawnPeriodPay + drawnDAAmt + drawnHRAAmt + drawnTA + drawnCustomTotal;
+        const drawnTotal = drawnPeriodPay + drawnPeriodGP + drawnDAAmt + drawnHRAAmt + drawnTA + drawnCustomTotal;
 
         // Differences
         const diffPay = duePeriodPay - drawnPeriodPay;
+        const diffGP = duePeriodGP - drawnPeriodGP;
         const diffDA = dueDAAmt - drawnDAAmt;
         const diffHRA = dueHRAAmt - drawnHRAAmt;
         const diffTA = dueTA - drawnTA;
@@ -592,8 +671,8 @@ export const calculateArrearsLogic = (params: any) => {
             diffCustom[col.id] = (dueCustomValues[col.id] || 0) - (drawnCustomValues[col.id] || 0);
         });
 
-        const dcps = basicInfo.category === 'NPS' ? Math.round((diffPay + diffDA) * 0.10) : 0;
-        const nps14 = basicInfo.category === 'NPS' ? Math.round((diffPay + diffDA) * 0.14) : 0;
+        const dcps = basicInfo.category === 'NPS' ? Math.round((diffPay + diffGP + diffDA) * 0.10) : 0;
+        const nps14 = basicInfo.category === 'NPS' ? Math.round((diffPay + diffGP + diffDA) * 0.14) : 0;
         const totalAmount = diffTotal + nps14;
         const grossAmount = totalAmount - nps14;
         const finalAmount = grossAmount - dcps;
@@ -609,6 +688,7 @@ export const calculateArrearsLogic = (params: any) => {
             isIncrementMonth: isIncrementApplies,
             due: { 
                 pay: duePeriodPay, 
+                gradePay: duePeriodGP,
                 monthlyPay: dueMonthlyPay,
                 daRate: dueDARate, 
                 da: dueDAAmt, 
@@ -620,6 +700,7 @@ export const calculateArrearsLogic = (params: any) => {
             },
             drawn: { 
                 pay: drawnPeriodPay, 
+                gradePay: drawnPeriodGP,
                 monthlyPay: drawnMonthlyPay,
                 daRate: drawnDARate, 
                 da: drawnDAAmt, 
@@ -631,6 +712,7 @@ export const calculateArrearsLogic = (params: any) => {
             },
             diff: { 
                 pay: diffPay, 
+                gradePay: diffGP,
                 da: diffDA, 
                 hra: diffHRA, 
                 ta: diffTA, 
@@ -654,6 +736,7 @@ export const calculateArrearsLogic = (params: any) => {
 export const getArrearsSummary = (results: any[], customColumns: any[] = []) => {
     const summary = {
         totalDuePay: 0,
+        totalDueGP: 0,
         totalDueDA: 0,
         totalDueHRA: 0,
         totalDueTA: 0,
@@ -661,6 +744,7 @@ export const getArrearsSummary = (results: any[], customColumns: any[] = []) => 
         totalDue: 0,
 
         totalDrawnPay: 0,
+        totalDrawnGP: 0,
         totalDrawnDA: 0,
         totalDrawnHRA: 0,
         totalDrawnTA: 0,
@@ -668,6 +752,7 @@ export const getArrearsSummary = (results: any[], customColumns: any[] = []) => 
         totalDrawn: 0,
 
         totalDiffPay: 0,
+        totalDiffGP: 0,
         totalDiffDA: 0,
         totalDiffHRA: 0,
         totalDiffTA: 0,
@@ -702,18 +787,21 @@ export const getArrearsSummary = (results: any[], customColumns: any[] = []) => 
         }
 
         summary.totalDuePay += row.due.pay || 0;
+        summary.totalDueGP += row.due.gradePay || 0;
         summary.totalDueDA += row.due.da || 0;
         summary.totalDueHRA += row.due.hra || 0;
         summary.totalDueTA += row.due.ta || 0;
         summary.totalDue += row.due.total || 0;
 
         summary.totalDrawnPay += row.drawn.pay || 0;
+        summary.totalDrawnGP += row.drawn.gradePay || 0;
         summary.totalDrawnDA += row.drawn.da || 0;
         summary.totalDrawnHRA += row.drawn.hra || 0;
         summary.totalDrawnTA += row.drawn.ta || 0;
         summary.totalDrawn += row.drawn.total || 0;
 
         summary.totalDiffPay += row.diff.pay || 0;
+        summary.totalDiffGP += row.diff.gradePay || 0;
         summary.totalDiffDA += row.diff.da || 0;
         summary.totalDiffHRA += row.diff.hra || 0;
         summary.totalDiffTA += row.diff.ta || 0;

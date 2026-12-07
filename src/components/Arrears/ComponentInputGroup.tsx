@@ -17,6 +17,7 @@ interface InputGroupProps {
     isAutoDA: boolean;
     isAutoHRA: boolean;
     daRateItemAmount?: string;
+    payCommission?: string;
 }
 
 const ComponentInputGroup: React.FC<InputGroupProps> = ({ 
@@ -30,7 +31,8 @@ const ComponentInputGroup: React.FC<InputGroupProps> = ({
     cityCategory, 
     isAutoDA, 
     isAutoHRA,
-    daRateItemAmount
+    daRateItemAmount,
+    payCommission = '7th'
 }) => {
     const isDue = type === 'due';
     const comps = items.length > 0 ? items : [{ amount: '', from: '' }];
@@ -55,7 +57,7 @@ const ComponentInputGroup: React.FC<InputGroupProps> = ({
                 
                 let autoValue: string | number = '';
                 if (isAutoDA) {
-                    autoValue = getMaharashtraDARate(startMonth, startYear);
+                    autoValue = getMaharashtraDARate(startMonth, startYear, payCommission);
                 }
                 if (isAutoHRA) {
                     const customDaRate = daRateItemAmount && !isNaN(parseFloat(daRateItemAmount)) 

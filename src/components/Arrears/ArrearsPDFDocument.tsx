@@ -288,6 +288,7 @@ const formatDateDMY = (dateStr: string) => {
 const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [], results = [], toggles }) => {
     const summary = getArrearsSummary(results, customColumns);
     const isNps = basicInfo.category === 'NPS';
+    const is6thCPC = basicInfo.payCommission === '6th';
     const includeTA = toggles?.includeTA !== false;
     const includeHRA = toggles?.includeHRA !== false;
     const includeDA = toggles?.includeDA !== false;
@@ -296,6 +297,7 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
     const wSr = 2.1;
     const wMonth = 5.8;
     const wPay = 4.9;
+    const wGp = is6thCPC ? 4.1 : 0;
     const wDa = includeDA ? 4.9 : 0;
     const wHra = includeHRA ? 4.5 : 0;
     const wTa = includeTA ? 4.1 : 0;
@@ -307,14 +309,15 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
     const wDcps = isNps ? 4.6 : 0;
     const wNet = 5.2;
 
-    const dueDrawnWeight = wPay + wDa + wHra + wTa + (customColumns.length * wCustom) + wTotal;
-    const diffWeight = wPay + wDa + wHra + wTa + (customColumns.length * wCustom) + wNps14 + wTotalAmount + wGrossAmount;
+    const dueDrawnWeight = wPay + wGp + wDa + wHra + wTa + (customColumns.length * wCustom) + wTotal;
+    const diffWeight = wPay + wGp + wDa + wHra + wTa + (customColumns.length * wCustom) + wNps14 + wTotalAmount + wGrossAmount;
     const totalWeight = wSr + wMonth + (dueDrawnWeight * 2) + diffWeight + wDcps + wNet;
     const scale = 100 / totalWeight;
 
     const srWidth = wSr * scale;
     const monthWidth = wMonth * scale;
     const colPay = wPay * scale;
+    const colGp = is6thCPC ? (wGp * scale) : 0;
     const colDa = includeDA ? (wDa * scale) : 0;
     const colHra = includeHRA ? (wHra * scale) : 0;
     const colTa = includeTA ? (wTa * scale) : 0;
@@ -325,8 +328,8 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
     const colGrossAmount = wGrossAmount * scale;
     const dcpsWidth = isNps ? (wDcps * scale) : 0;
 
-    const dueDrawnGroupWidth = colPay + colDa + colHra + colTa + (customColumns.length * colCustom) + colDueDrawnTotal;
-    const diffGroupWidth = colPay + colDa + colHra + colTa + (customColumns.length * colCustom) + colNps14 + colTotalAmount + colGrossAmount;
+    const dueDrawnGroupWidth = colPay + colGp + colDa + colHra + colTa + (customColumns.length * colCustom) + colDueDrawnTotal;
+    const diffGroupWidth = colPay + colGp + colDa + colHra + colTa + (customColumns.length * colCustom) + colNps14 + colTotalAmount + colGrossAmount;
 
     // Net Payable cleanly takes the remaining exact fraction to guarantee 100.00% total width
     const netWidth = 100 - (srWidth + monthWidth + (dueDrawnGroupWidth * 2) + diffGroupWidth + dcpsWidth);
@@ -415,6 +418,7 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 
                 {/* Due Sub Cols */}
                 <View style={[styles.subHeaderCell, { width: pw(colPay) }]}><Text style={styles.subHeaderText}>Pay</Text></View>
+                {is6thCPC && <View style={[styles.subHeaderCell, { width: pw(colGp) }]}><Text style={styles.subHeaderText}>G.P</Text></View>}
                 {includeDA && <View style={[styles.subHeaderCell, { width: pw(colDa) }]}><Text style={styles.subHeaderText}>DA</Text></View>}
                 {includeHRA && <View style={[styles.subHeaderCell, { width: pw(colHra) }]}><Text style={styles.subHeaderText}>HRA</Text></View>}
                 {includeTA && <View style={[styles.subHeaderCell, { width: pw(colTa) }]}><Text style={styles.subHeaderText}>TA</Text></View>}
@@ -429,6 +433,7 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 
                 {/* Drawn Sub Cols */}
                 <View style={[styles.subHeaderCell, { width: pw(colPay) }]}><Text style={styles.subHeaderText}>Pay</Text></View>
+                {is6thCPC && <View style={[styles.subHeaderCell, { width: pw(colGp) }]}><Text style={styles.subHeaderText}>G.P</Text></View>}
                 {includeDA && <View style={[styles.subHeaderCell, { width: pw(colDa) }]}><Text style={styles.subHeaderText}>DA</Text></View>}
                 {includeHRA && <View style={[styles.subHeaderCell, { width: pw(colHra) }]}><Text style={styles.subHeaderText}>HRA</Text></View>}
                 {includeTA && <View style={[styles.subHeaderCell, { width: pw(colTa) }]}><Text style={styles.subHeaderText}>TA</Text></View>}
@@ -443,6 +448,7 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 
                 {/* Difference Sub Cols */}
                 <View style={[styles.subHeaderCell, { width: pw(colPay) }]}><Text style={styles.subHeaderText}>PAY</Text></View>
+                {is6thCPC && <View style={[styles.subHeaderCell, { width: pw(colGp) }]}><Text style={styles.subHeaderText}>G.P</Text></View>}
                 {includeDA && <View style={[styles.subHeaderCell, { width: pw(colDa) }]}><Text style={styles.subHeaderText}>DA</Text></View>}
                 {includeHRA && <View style={[styles.subHeaderCell, { width: pw(colHra) }]}><Text style={styles.subHeaderText}>HRA</Text></View>}
                 {includeTA && <View style={[styles.subHeaderCell, { width: pw(colTa) }]}><Text style={styles.subHeaderText}>TA</Text></View>}
@@ -521,6 +527,11 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                         <View style={[styles.cell, { width: pw(colPay) }]}>
                             <Text style={styles.cellNumberText}>{formatRupees(row.due.pay)}</Text>
                         </View>
+                        {is6thCPC && (
+                            <View style={[styles.cell, { width: pw(colGp) }]}>
+                                <Text style={styles.cellNumberText}>{formatRupees(row.due.gradePay || 0)}</Text>
+                            </View>
+                        )}
                         {includeDA && (
                             <View style={[styles.cell, { width: pw(colDa) }]}>
                                 <Text style={styles.cellNumberText}>{formatRupees(row.due.da)}</Text>
@@ -549,6 +560,11 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                         <View style={[styles.cell, { width: pw(colPay) }]}>
                             <Text style={styles.cellNumberText}>{formatRupees(row.drawn.pay)}</Text>
                         </View>
+                        {is6thCPC && (
+                            <View style={[styles.cell, { width: pw(colGp) }]}>
+                                <Text style={styles.cellNumberText}>{formatRupees(row.drawn.gradePay || 0)}</Text>
+                            </View>
+                        )}
                         {includeDA && (
                             <View style={[styles.cell, { width: pw(colDa) }]}>
                                 <Text style={styles.cellNumberText}>{formatRupees(row.drawn.da)}</Text>
@@ -577,6 +593,11 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                         <View style={[styles.cell, { width: pw(colPay) }]}>
                             <Text style={styles.cellNumberText}>{formatRupees(row.diff.pay)}</Text>
                         </View>
+                        {is6thCPC && (
+                            <View style={[styles.cell, { width: pw(colGp) }]}>
+                                <Text style={styles.cellNumberText}>{formatRupees(row.diff.gradePay || 0)}</Text>
+                            </View>
+                        )}
                         {includeDA && (
                             <View style={[styles.cell, { width: pw(colDa) }]}>
                                 <Text style={styles.cellNumberText}>{formatRupees(row.diff.da)}</Text>
@@ -632,6 +653,11 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 <View style={[styles.totalCell, { width: pw(colPay) }]}>
                     <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDuePay)}</Text>
                 </View>
+                {is6thCPC && (
+                    <View style={[styles.totalCell, { width: pw(colGp) }]}>
+                        <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDueGP || 0)}</Text>
+                    </View>
+                )}
                 {includeDA && (
                     <View style={[styles.totalCell, { width: pw(colDa) }]}>
                         <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDueDA)}</Text>
@@ -660,6 +686,11 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 <View style={[styles.totalCell, { width: pw(colPay) }]}>
                     <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDrawnPay)}</Text>
                 </View>
+                {is6thCPC && (
+                    <View style={[styles.totalCell, { width: pw(colGp) }]}>
+                        <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDrawnGP || 0)}</Text>
+                    </View>
+                )}
                 {includeDA && (
                     <View style={[styles.totalCell, { width: pw(colDa) }]}>
                         <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDrawnDA)}</Text>
@@ -688,6 +719,11 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
                 <View style={[styles.totalCell, { width: pw(colPay), backgroundColor: '#86efac' }]}>
                     <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDiffPay)}</Text>
                 </View>
+                {is6thCPC && (
+                    <View style={[styles.totalCell, { width: pw(colGp), backgroundColor: '#86efac' }]}>
+                        <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDiffGP || 0)}</Text>
+                    </View>
+                )}
                 {includeDA && (
                     <View style={[styles.totalCell, { width: pw(colDa), backgroundColor: '#86efac' }]}>
                         <Text style={styles.totalTextNumber}>{formatRupees(summary.totalDiffDA)}</Text>
@@ -782,7 +818,7 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
 
                 <Text 
                     style={styles.pageNumber} 
-                    render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages} • Arrears Statement under 7th CPC Rules`} 
+                    render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages} • Arrears Statement under ${is6thCPC ? '6th' : '7th'} CPC Rules`} 
                     fixed 
                 />
             </Page>

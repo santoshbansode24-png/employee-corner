@@ -19,6 +19,7 @@ interface ArrearsPreviewSectionProps {
         includeHRA?: boolean;
         includeDA?: boolean;
     };
+    payCommission?: string;
 }
 
 const formatINR = (val: number) => {
@@ -47,17 +48,19 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
     setIsTableExpanded,
     fromMonth,
     toMonth,
-    toggles
+    toggles,
+    payCommission = '7th'
 }) => {
     const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
     if (!results || results.length === 0) return null;
 
+    const is6thCPC = payCommission === '6th';
     const includeTA = toggles?.includeTA !== false;
     const includeHRA = toggles?.includeHRA !== false;
     const includeDA = toggles?.includeDA !== false;
 
-    const allowanceCount = 1 + (includeDA ? 1 : 0) + (includeHRA ? 1 : 0) + (includeTA ? 1 : 0);
+    const allowanceCount = 1 + (is6thCPC ? 1 : 0) + (includeDA ? 1 : 0) + (includeHRA ? 1 : 0) + (includeTA ? 1 : 0);
     const dueDrawnColSpan = allowanceCount + customColumns.length + 1;
     const diffColSpan = allowanceCount + customColumns.length + (category === 'NPS' ? 3 : 2);
 
@@ -209,6 +212,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                     <th className="p-1.5 sticky left-0 z-30 bg-slate-50 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]"></th>
                                     {/* Due Subheads */}
                                     <th className="p-1.5 text-center whitespace-nowrap">Pay</th>
+                                    {is6thCPC && <th className="p-1.5 text-center whitespace-nowrap">G.P</th>}
                                     {includeDA && <th className="p-1.5 text-center whitespace-nowrap">DA</th>}
                                     {includeHRA && <th className="p-1.5 text-center whitespace-nowrap">HRA</th>}
                                     {includeTA && <th className="p-1.5 text-center whitespace-nowrap">TA</th>}
@@ -216,6 +220,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                     <th className="p-1.5 text-center font-bold bg-emerald-50/80 whitespace-nowrap">Total</th>
                                     {/* Drawn Subheads */}
                                     <th className="p-1.5 text-center whitespace-nowrap">Pay</th>
+                                    {is6thCPC && <th className="p-1.5 text-center whitespace-nowrap">G.P</th>}
                                     {includeDA && <th className="p-1.5 text-center whitespace-nowrap">DA</th>}
                                     {includeHRA && <th className="p-1.5 text-center whitespace-nowrap">HRA</th>}
                                     {includeTA && <th className="p-1.5 text-center whitespace-nowrap">TA</th>}
@@ -223,6 +228,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                     <th className="p-1.5 text-center font-bold bg-orange-50/80 whitespace-nowrap">Total</th>
                                     {/* Diff Subheads */}
                                     <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">PAY</th>
+                                    {is6thCPC && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">G.P</th>}
                                     {includeDA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">DA</th>}
                                     {includeHRA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">HRA</th>}
                                     {includeTA && <th className="p-1.5 text-center font-bold text-slate-800 bg-slate-100 whitespace-nowrap">TA</th>}
@@ -265,6 +271,9 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                         </td>
                                         {/* Due */}
                                         <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.pay)}</td>
+                                        {is6thCPC && (
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.gradePay || 0)}</td>
+                                        )}
                                         {includeDA && (
                                             <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.due.da)} <span className="text-[9px] text-slate-400">({row.due.daRate}%)</span></td>
                                         )}
@@ -278,6 +287,9 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                         <td className="p-2 text-center font-semibold bg-emerald-50/40 text-slate-900 whitespace-nowrap tabular-nums">{formatINR(row.due.total)}</td>
                                         {/* Drawn */}
                                         <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.pay)}</td>
+                                        {is6thCPC && (
+                                            <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.gradePay || 0)}</td>
+                                        )}
                                         {includeDA && (
                                             <td className="p-2 text-center whitespace-nowrap tabular-nums">{formatINR(row.drawn.da)} <span className="text-[9px] text-slate-400">({row.drawn.daRate}%)</span></td>
                                         )}
@@ -291,6 +303,9 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                         <td className="p-2 text-center font-semibold bg-orange-50/40 text-slate-900 whitespace-nowrap tabular-nums">{formatINR(row.drawn.total)}</td>
                                         {/* Difference */}
                                         <td className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.pay)}</td>
+                                        {is6thCPC && (
+                                            <td className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.gradePay || 0)}</td>
+                                        )}
                                         {includeDA && (
                                             <td className="p-2 text-center font-medium whitespace-nowrap tabular-nums">{formatINR(row.diff.da)}</td>
                                         )}
@@ -318,6 +333,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                     <td colSpan={2} className="p-2.5 text-center sticky left-0 z-30 bg-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">TOTAL (एकूण)</td>
                                     {/* Due Totals */}
                                     <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDuePay)}</td>
+                                    {is6thCPC && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueGP || 0)}</td>}
                                     {includeDA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueDA)}</td>}
                                     {includeHRA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueHRA)}</td>}
                                     {includeTA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDueTA)}</td>}
@@ -325,6 +341,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                     <td className="p-2.5 text-center bg-emerald-100/80 whitespace-nowrap tabular-nums">{formatINR(summary.totalDue)}</td>
                                     {/* Drawn Totals */}
                                     <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnPay)}</td>
+                                    {is6thCPC && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnGP || 0)}</td>}
                                     {includeDA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnDA)}</td>}
                                     {includeHRA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnHRA)}</td>}
                                     {includeTA && <td className="p-2.5 text-center whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawnTA)}</td>}
@@ -332,6 +349,9 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                     <td className="p-2.5 text-center bg-orange-100/80 whitespace-nowrap tabular-nums">{formatINR(summary.totalDrawn)}</td>
                                     {/* Diff Totals */}
                                     <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffPay)}</td>
+                                    {is6thCPC && (
+                                        <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffGP || 0)}</td>
+                                    )}
                                     {includeDA && (
                                         <td className="p-2.5 text-center bg-[#86efac] text-black font-extrabold whitespace-nowrap tabular-nums">{formatINR(summary.totalDiffDA)}</td>
                                     )}
