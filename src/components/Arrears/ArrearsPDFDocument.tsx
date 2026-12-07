@@ -289,8 +289,8 @@ const formatDateDMY = (dateStr: string) => {
 const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [], results = [], toggles }) => {
     const summary = getArrearsSummary(results, customColumns);
     const isNps = basicInfo.category === 'NPS';
-    const isDue6thCPC = basicInfo.payCommission === '6th';
-    const isDrawn6thCPC = isDue6thCPC || Boolean(toggles?.drawnIs6thPay);
+    const isDue6thCPC = results.some(r => r.due?.is6thPay);
+    const isDrawn6thCPC = results.some(r => r.drawn?.is6thPay) || Boolean(toggles?.drawnIs6thPay);
     const includeTA = toggles?.includeTA !== false;
     const includeHRA = toggles?.includeHRA !== false;
     const includeDA = toggles?.includeDA !== false;
@@ -858,7 +858,7 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
 
                 <Text 
                     style={styles.pageNumber} 
-                    render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages} • Arrears Statement under ${isDue6thCPC ? '6th' : '7th'} CPC Rules`} 
+                    render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages} • Arrears Statement`} 
                     fixed 
                 />
             </Page>

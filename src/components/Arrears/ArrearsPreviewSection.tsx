@@ -20,7 +20,6 @@ interface ArrearsPreviewSectionProps {
         includeDA?: boolean;
         drawnIs6thPay?: boolean;
     };
-    payCommission?: string;
 }
 
 const formatINR = (val: number) => {
@@ -49,8 +48,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
     setIsTableExpanded,
     fromMonth,
     toMonth,
-    toggles,
-    payCommission = '7th'
+    toggles
 }) => {
     const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
     const [showAllRows, setShowAllRows] = useState(false);
@@ -59,8 +57,8 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
 
     const visibleResults = (showAllRows || results.length <= 60) ? results : results.slice(0, 50);
 
-    const isDue6thCPC = payCommission === '6th';
-    const isDrawn6thCPC = isDue6thCPC || Boolean(toggles?.drawnIs6thPay);
+    const isDue6thCPC = results.some(r => r.due?.is6thPay);
+    const isDrawn6thCPC = results.some(r => r.drawn?.is6thPay) || Boolean(toggles?.drawnIs6thPay);
     const includeTA = toggles?.includeTA !== false;
     const includeHRA = toggles?.includeHRA !== false;
     const includeDA = toggles?.includeDA !== false;

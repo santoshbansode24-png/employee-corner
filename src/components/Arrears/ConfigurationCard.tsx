@@ -23,7 +23,6 @@ interface ConfigurationProps {
     includeTA?: boolean;
     includeHRA?: boolean;
     includeDA?: boolean;
-    payCommission?: string;
 }
 
 const ConfigurationCard: React.FC<ConfigurationProps> = ({ 
@@ -41,8 +40,7 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
     removeCustomColumn,
     includeTA = true,
     includeHRA = true,
-    includeDA = true,
-    payCommission = '7th'
+    includeDA = true
 }) => {
     return (
         <Card className="shadow-lg border-purple-100">
@@ -53,36 +51,6 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
                 </div>
             </CardHeader>
             <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                <div className="md:col-span-2 space-y-2">
-                    <Label className="text-gray-600 font-semibold">Pay Commission (वेतन आयोग)</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button
-                            type="button"
-                            onClick={() => updateBasicInfo('payCommission', '7th')}
-                            className={`flex flex-col items-start p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                payCommission !== '6th'
-                                    ? 'bg-purple-50 border-purple-500 text-purple-950 shadow-sm'
-                                    : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
-                            }`}
-                        >
-                            <span className="font-bold text-sm">7th Pay Commission (01/01/2016 onwards)</span>
-                            <span className="text-[11px] opacity-80">Basic Pay Matrix • 7th CPC DA &amp; HRA slabs</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => updateBasicInfo('payCommission', '6th')}
-                            className={`flex flex-col items-start p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                payCommission === '6th'
-                                    ? 'bg-indigo-50 border-indigo-500 text-indigo-950 shadow-sm'
-                                    : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
-                            }`}
-                        >
-                            <span className="font-bold text-sm">6th Pay Commission (01/01/2006 onwards)</span>
-                            <span className="text-[11px] opacity-80">Band Pay + Grade Pay (G.P) • 6th CPC DA &amp; 10/20/30% HRA</span>
-                        </button>
-                    </div>
-                </div>
 
                 <div className="flex flex-col space-y-2">
                     <Label className="text-gray-600 font-semibold">Auto-DA (Maharashtra)</Label>

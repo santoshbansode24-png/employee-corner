@@ -387,18 +387,21 @@ export const calculateArrearsLogic = (params: any) => {
     if (Array.isArray(drawnComponents?.pay)) {
         drawnComponents.pay.forEach((c: any) => { if (c && c.from) splitDateStrings.push(c.from); });
     }
+    if (Array.isArray(dueComponents?.gradePay)) {
+        dueComponents.gradePay.forEach((c: any) => { if (c && c.from) splitDateStrings.push(c.from); });
+    }
+    if (Array.isArray(drawnComponents?.gradePay)) {
+        drawnComponents.gradePay.forEach((c: any) => { if (c && c.from) splitDateStrings.push(c.from); });
+    }
 
     const periods = generateCalculationPeriods(basicInfo.fromMonth, basicInfo.toMonth, splitDateStrings);
     const results: any[] = [];
     if (periods.length === 0) return results;
 
-    const isDue6thCPC = basicInfo.payCommission === '6th';
-    const isDrawn6thCPC = isDue6thCPC || Boolean(toggles.drawnIs6thPay);
-
     let runningPay = (dueComponents.pay && dueComponents.pay.length > 0) ? parseFloat(dueComponents.pay[0].amount) || 0 : 0;
-    let runningGP = isDue6thCPC && dueComponents.gradePay && dueComponents.gradePay.length > 0 ? parseFloat(dueComponents.gradePay[0].amount) || 0 : 0;
+    let runningGP = (dueComponents.gradePay && dueComponents.gradePay.length > 0) ? parseFloat(dueComponents.gradePay[0].amount) || 0 : 0;
     let runningDrawnPay = (drawnComponents.pay && drawnComponents.pay.length > 0) ? parseFloat(drawnComponents.pay[0].amount) || 0 : 0;
-    let runningDrawnGP = isDrawn6thCPC && drawnComponents.gradePay && drawnComponents.gradePay.length > 0 ? parseFloat(drawnComponents.gradePay[0].amount) || 0 : 0;
+    let runningDrawnGP = (drawnComponents.gradePay && drawnComponents.gradePay.length > 0) ? parseFloat(drawnComponents.gradePay[0].amount) || 0 : 0;
 
     // If an initial promotion is already active before or on the first period, apply it
     const firstPeriodStart = periods[0].startDateStr;
@@ -406,14 +409,14 @@ export const calculateArrearsLogic = (params: any) => {
     if (initialDuePromo && parseFloat(initialDuePromo.pay) > 0) {
         runningPay = parseFloat(initialDuePromo.pay);
     }
-    if (isDue6thCPC && initialDuePromo && initialDuePromo.gradePay !== undefined && initialDuePromo.gradePay !== '' && !isNaN(parseFloat(initialDuePromo.gradePay))) {
+    if (initialDuePromo && initialDuePromo.gradePay !== undefined && initialDuePromo.gradePay !== '' && !isNaN(parseFloat(initialDuePromo.gradePay))) {
         runningGP = parseFloat(initialDuePromo.gradePay);
     }
     const initialDrawnPromo = getActivePromotionForDate(drawnPromotionPeriods, firstPeriodStart);
     if (initialDrawnPromo && parseFloat(initialDrawnPromo.pay) > 0) {
         runningDrawnPay = parseFloat(initialDrawnPromo.pay);
     }
-    if (isDrawn6thCPC && initialDrawnPromo && initialDrawnPromo.gradePay !== undefined && initialDrawnPromo.gradePay !== '' && !isNaN(parseFloat(initialDrawnPromo.gradePay))) {
+    if (initialDrawnPromo && initialDrawnPromo.gradePay !== undefined && initialDrawnPromo.gradePay !== '' && !isNaN(parseFloat(initialDrawnPromo.gradePay))) {
         runningDrawnGP = parseFloat(initialDrawnPromo.gradePay);
     }
 
@@ -422,6 +425,13 @@ export const calculateArrearsLogic = (params: any) => {
     periods.forEach((period, index) => {
         const { month, year, days, totalDaysInMonth, isSplitPeriod, startDateStr } = period;
         const isFullMonth = (days === totalDaysInMonth);
+
+        // Automatic Pay Commission detection:
+        // Before 01/01/2016 => 6th CPC for both Due & Drawn.
+        // 01/01/2016 onwards => 7th CPC for Due; Drawn uses 6th CPC if toggles.drawnIs6thPay is ticked.
+        const isPre2016 = startDateStr < '2016-01-01';
+        const isDue6thCPC = isPre2016;
+        const isDrawn6thCPC = isPre2016 || Boolean(toggles.drawnIs6thPay);
 
         // Due Component Pay Override on exact date
         const periodStartEntry = dueComponents.pay 
@@ -707,6 +717,7 @@ export const calculateArrearsLogic = (params: any) => {
                 pay: duePeriodPay, 
                 gradePay: duePeriodGP,
                 totalBasic: dueEffectivePay,
+                is6thPay: isDue6thCPC,
                 monthlyPay: dueMonthlyPay,
                 daRate: dueDARate, 
                 da: dueDAAmt, 
@@ -720,6 +731,7 @@ export const calculateArrearsLogic = (params: any) => {
                 pay: drawnPeriodPay, 
                 gradePay: drawnPeriodGP,
                 totalBasic: drawnEffectivePay,
+                is6thPay: isDrawn6thCPC,
                 monthlyPay: drawnMonthlyPay,
                 daRate: drawnDARate, 
                 da: drawnDAAmt, 

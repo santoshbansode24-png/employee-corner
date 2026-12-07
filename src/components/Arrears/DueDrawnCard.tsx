@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Landmark, TrendingDown, Trash2, PauseCircle } from "lucide-react";
 import ComponentInputGroup from './ComponentInputGroup';
 import { DateInput } from "@/components/ui/date-input";
-import { getMaharashtraDARate, getMaharashtraHRARate, getMaharashtra6thCPCHRARate } from '@/utils/arrearsCalculations';
+import { getMaharashtraDARate, getMaharashtraHRARate, getMaharashtra6thCPCHRARate, normalizeDateStr } from '@/utils/arrearsCalculations';
 
 interface DueDrawnProps {
     type: 'due' | 'drawn';
@@ -17,6 +17,7 @@ interface DueDrawnProps {
     autoDAMaharashtra: boolean;
     autoHRAMaharashtra: boolean;
     fromMonth: string;
+    toMonth?: string;
     cityCategory: string;
     customColumns: any[];
     promotionPeriods: any[];
@@ -32,7 +33,6 @@ interface DueDrawnProps {
     pauseFrom?: string;
     pauseTo?: string;
     onToggleChange?: (key: string, val: any) => void;
-    payCommission?: string;
     drawnIs6thPay?: boolean;
 }
 
@@ -45,6 +45,7 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
     autoDAMaharashtra,
     autoHRAMaharashtra,
     fromMonth,
+    toMonth = '',
     cityCategory,
     customColumns = [], 
     promotionPeriods = [],
@@ -60,7 +61,6 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
     pauseFrom = '',
     pauseTo = '',
     onToggleChange,
-    payCommission = '7th',
     drawnIs6thPay = false
 }) => {
     const isDue = type === 'due';
@@ -86,8 +86,12 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
             startMonth = parts[1];
         }
     }
-    const is6thCPC = payCommission === '6th' || (!isDue && Boolean(drawnIs6thPay));
-    const effectivePayCommission = is6thCPC ? '6th' : payCommission;
+    const startIso = normalizeDateStr(fromMonth, 1);
+    const endIso = normalizeDateStr(toMonth, 28);
+    const isPre2016Start = Boolean(startIso) && startIso < '2016-01-01';
+    const hasPost2016Range = !endIso || endIso >= '2016-01-01';
+    const is6thCPC = isPre2016Start || (!isDue && Boolean(drawnIs6thPay));
+    const effectivePayCommission = is6thCPC ? '6th' : '7th';
     const effectiveDaForPreview = daAmt && !isNaN(parseFloat(daAmt))
         ? parseFloat(daAmt)
         : (autoDAMaharashtra ? getMaharashtraDARate(startMonth, startYear, effectivePayCommission) : 0);
@@ -116,7 +120,7 @@ const DueDrawnCard: React.FC<DueDrawnProps> = ({
                             </p>
                         </div>
                     </div>
-                    {!isDue && payCommission !== '6th' && onToggleChange && (
+                    {!isDue && hasPost2016Range && onToggleChange && (
                         <label
                             className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border cursor-pointer select-none transition-all shadow-xs ${
                                 drawnIs6thPay

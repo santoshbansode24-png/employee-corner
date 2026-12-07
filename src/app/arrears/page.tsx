@@ -19,8 +19,7 @@ const INITIAL_BASIC_INFO = {
     orderNo: '',
     category: 'NPS',
     incrementMonth: 'July',
-    cityCategory: 'Z',
-    payCommission: '7th'
+    cityCategory: 'Z'
 };
 
 const INITIAL_TOGGLES = {
@@ -251,7 +250,6 @@ export default function ArrearsPage() {
                         includeTA={toggles.includeTA}
                         includeHRA={toggles.includeHRA}
                         includeDA={toggles.includeDA}
-                        payCommission={basicInfo.payCommission}
                     />
                     
                     <DueDrawnCard 
@@ -263,6 +261,7 @@ export default function ArrearsPage() {
                         autoDAMaharashtra={toggles.autoDAMaharashtra}
                         autoHRAMaharashtra={toggles.autoHRAMaharashtra}
                         fromMonth={basicInfo.fromMonth}
+                        toMonth={basicInfo.toMonth}
                         cityCategory={basicInfo.cityCategory}
                         customColumns={customColumns}
                         promotionPeriods={duePromotionPeriods}
@@ -278,8 +277,6 @@ export default function ArrearsPage() {
                         pauseFrom={toggles.duePauseFrom}
                         pauseTo={toggles.duePauseTo}
                         onToggleChange={handleToggleChange}
-                        payCommission={basicInfo.payCommission}
-                        drawnIs6thPay={toggles.drawnIs6thPay}
                     />
 
                     <DueDrawnCard 
@@ -291,6 +288,7 @@ export default function ArrearsPage() {
                         autoDAMaharashtra={toggles.autoDAMaharashtra}
                         autoHRAMaharashtra={toggles.autoHRAMaharashtra}
                         fromMonth={basicInfo.fromMonth}
+                        toMonth={basicInfo.toMonth}
                         cityCategory={basicInfo.cityCategory}
                         customColumns={customColumns}
                         promotionPeriods={drawnPromotionPeriods}
@@ -306,7 +304,6 @@ export default function ArrearsPage() {
                         pauseFrom={toggles.drawnPauseFrom}
                         pauseTo={toggles.drawnPauseTo}
                         onToggleChange={handleToggleChange}
-                        payCommission={basicInfo.payCommission}
                         drawnIs6thPay={toggles.drawnIs6thPay}
                     />
                 </div>
@@ -322,7 +319,6 @@ export default function ArrearsPage() {
                     fromMonth={debouncedCalcInput.basicInfo.fromMonth}
                     toMonth={debouncedCalcInput.basicInfo.toMonth}
                     toggles={debouncedCalcInput.toggles}
-                    payCommission={debouncedCalcInput.basicInfo.payCommission}
                 />
 
                 {/* PDF Generation Download CTA (On-Demand) */}
