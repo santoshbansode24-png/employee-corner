@@ -1,26 +1,14 @@
 "use client";
 
 import React, { useState } from 'react';
-import dynamic from 'next/dynamic';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DateInput } from "@/components/ui/date-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Landmark, Download, FileText, Sparkles, ShieldCheck, HeartHandshake, Coins, Clock } from "lucide-react";
+import { Landmark, Download, FileText, Sparkles, ShieldCheck, HeartHandshake, Coins, Clock, Loader2 } from "lucide-react";
 import { calculatePensionLogic, PensionResult } from '@/utils/pensionCalculations';
 import { getMaharashtraDARate } from '@/utils/arrearsCalculations';
-import PensionPDFDocument from '@/components/Pension/PensionPDFDocument';
-
-// Dynamically import PDFDownloadLink to prevent SSR hydration crashes
-const PDFDownloadLink = dynamic(() => import('@react-pdf/renderer').then(mod => mod.PDFDownloadLink), {
-  ssr: false,
-  loading: () => (
-    <Button disabled className="w-full md:w-auto h-12 bg-indigo-100 text-indigo-700 font-bold rounded-xl">
-      Preparing PDF Engine...
-    </Button>
-  )
-});
 
 const formatINR = (val: number) => {
     if (val === undefined || val === null || isNaN(val)) return '0';
@@ -40,6 +28,32 @@ export default function PensionPage() {
     });
 
     const [result, setResult] = useState<PensionResult | null>(null);
+    const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+
+    const handleDownloadPDF = async () => {
+        if (!result || isGeneratingPdf) return;
+        try {
+            setIsGeneratingPdf(true);
+            const [{ pdf }, { default: PensionPDFDocument }] = await Promise.all([
+                import('@react-pdf/renderer'),
+                import('@/components/Pension/PensionPDFDocument')
+            ]);
+            const blob = await pdf(<PensionPDFDocument result={result} />).toBlob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Pension-Statement-${(result.name || 'Pensioner').replace(/\s+/g, '_')}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } catch (err) {
+            console.error('Failed to generate Pension PDF:', err);
+            alert('Failed to generate PDF. Please try again.');
+        } finally {
+            setIsGeneratingPdf(false);
+        }
+    };
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -449,21 +463,16 @@ export default function PensionPage() {
 
                             {/* PDF Download Button */}
                             <div className="flex justify-center p-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm">
-                                <PDFDownloadLink 
-                                    document={<PensionPDFDocument result={result} />} 
-                                    fileName={`Pension-Statement-${(result.name || 'Pensioner').replace(/\s+/g, '_')}.pdf`}
+                                <Button 
+                                    type="button"
+                                    size="lg"
+                                    onClick={handleDownloadPDF}
+                                    disabled={isGeneratingPdf}
+                                    className="w-full sm:w-96 min-h-14 h-auto py-3 px-5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-base leading-snug rounded-2xl shadow-xl shadow-indigo-500/20 transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
                                 >
-                                    {({ loading }) => (
-                                        <Button 
-                                            size="lg"
-                                            className="w-full sm:w-96 min-h-14 h-auto py-3 px-5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-base leading-snug rounded-2xl shadow-xl shadow-indigo-500/20 transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
-                                            disabled={loading}
-                                        >
-                                            <Download size={20} />
-                                            {loading ? 'Building PDF Document...' : 'Download Official Pension PDF Statement'}
-                                        </Button>
-                                    )}
-                                </PDFDownloadLink>
+                                    {isGeneratingPdf ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
+                                    {isGeneratingPdf ? 'Building PDF Document...' : 'Download Official Pension PDF Statement'}
+                                </Button>
                             </div>
 
                         </div>

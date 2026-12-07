@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import ArrearsPDFDocument from './ArrearsPDFDocument';
 
 interface ArrearsPDFDownloadButtonProps {
     basicInfo: any;
@@ -36,7 +35,10 @@ const ArrearsPDFDownloadButton: React.FC<ArrearsPDFDownloadButtonProps> = ({
         if (isGenerating) return;
         try {
             setIsGenerating(true);
-            const { pdf } = await import('@react-pdf/renderer');
+            const [{ pdf }, { default: ArrearsPDFDocument }] = await Promise.all([
+                import('@react-pdf/renderer'),
+                import('./ArrearsPDFDocument')
+            ]);
             const blob = await pdf(
                 <ArrearsPDFDocument 
                     basicInfo={basicInfo} 

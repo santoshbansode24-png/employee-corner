@@ -18,7 +18,6 @@ import {
     initialMedicalFormData, 
     calculateMedicalTotals 
 } from '@/utils/medicalCalculations';
-import MedicalPDFDocument from '@/components/Medical/MedicalPDFDocument';
 
 export default function MedicalPage() {
     const [formData, setFormData] = useState<MedicalFormData>(initialMedicalFormData);
@@ -264,7 +263,10 @@ export default function MedicalPage() {
             console.warn('Server official PDF generation error, trying client fallback:', serverErr);
             try {
                 // 2. Client-side fallback with React-PDF
-                const { pdf } = await import('@react-pdf/renderer');
+                const [{ pdf }, { default: MedicalPDFDocument }] = await Promise.all([
+                    import('@react-pdf/renderer'),
+                    import('@/components/Medical/MedicalPDFDocument')
+                ]);
                 const blob = await pdf(
                     <MedicalPDFDocument data={formData} totals={totals} />
                 ).toBlob();
@@ -331,7 +333,10 @@ export default function MedicalPage() {
             console.warn('Server official PDF preview error, trying client fallback:', serverErr);
             try {
                 // 2. Client-side fallback with React-PDF
-                const { pdf } = await import('@react-pdf/renderer');
+                const [{ pdf }, { default: MedicalPDFDocument }] = await Promise.all([
+                    import('@react-pdf/renderer'),
+                    import('@/components/Medical/MedicalPDFDocument')
+                ]);
                 const blob = await pdf(
                     <MedicalPDFDocument data={formData} totals={totals} />
                 ).toBlob();

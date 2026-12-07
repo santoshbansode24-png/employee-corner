@@ -52,8 +52,11 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
     payCommission = '7th'
 }) => {
     const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+    const [showAllRows, setShowAllRows] = useState(false);
 
     if (!results || results.length === 0) return null;
+
+    const visibleResults = (showAllRows || results.length <= 60) ? results : results.slice(0, 50);
 
     const is6thCPC = payCommission === '6th';
     const includeTA = toggles?.includeTA !== false;
@@ -247,7 +250,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                 </tr>
                             </thead>
                             <tbody className="text-slate-700">
-                                {results.map((row, idx) => (
+                                {visibleResults.map((row, idx) => (
                                     <tr key={idx} className={`hover:bg-blue-50/40 transition-colors ${row.isIncrementMonth ? 'bg-amber-50/40 font-medium' : row.isSplitPeriod ? 'bg-sky-50/30' : 'bg-white'}`}>
                                         <td className="p-2 text-center text-slate-500 tabular-nums">{idx + 1}</td>
                                         <td className="p-2 font-semibold text-slate-800 whitespace-nowrap text-center sticky left-0 z-10 bg-inherit shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
@@ -379,7 +382,7 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
 
                 {isTableExpanded && viewMode === 'grid' && (
                     <div className="p-4 sm:p-5 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 max-h-[650px] overflow-y-auto">
-                        {results.map((row, idx) => (
+                        {visibleResults.map((row, idx) => (
                             <div
                                 key={idx}
                                 className={`rounded-xl border p-3.5 bg-white shadow-2xs space-y-3 ${
@@ -434,6 +437,22 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                 </div>
                             </div>
                         ))}
+                    </div>
+                )}
+
+                {isTableExpanded && results.length > 60 && (
+                    <div className="flex items-center justify-center gap-3 p-3 bg-slate-50 border-t border-slate-200">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowAllRows((prev) => !prev)}
+                            className="text-xs font-bold text-indigo-700 border-indigo-200 bg-white hover:bg-indigo-50 cursor-pointer"
+                        >
+                            {showAllRows
+                                ? `Show First 50 Rows (Faster Scrolling)`
+                                : `Show All ${results.length} Rows (Currently showing 50 of ${results.length})`}
+                        </Button>
                     </div>
                 )}
             </Card>

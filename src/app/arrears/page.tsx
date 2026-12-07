@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useDebounce } from 'use-debounce';
 import { calculateArrearsLogic, getArrearsSummary } from '@/utils/arrearsCalculations';
 import EmployeeDetailsCard from '@/components/Arrears/EmployeeDetailsCard';
@@ -12,7 +12,6 @@ import { Landmark, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function ArrearsPage() {
-    const [calculationResults, setCalculationResults] = useState<any[]>([]);
     const [isTableExpanded, setIsTableExpanded] = useState(true);
 
     const [basicInfo, setBasicInfo] = useState({
@@ -191,11 +190,10 @@ export default function ArrearsPage() {
         customColumns
     }), [basicInfo, dueComponents, drawnComponents, duePromotionPeriods, drawnPromotionPeriods, toggles, customColumns]);
 
-    const [debouncedCalcInput] = useDebounce(calculationInput, 250);
+    const [debouncedCalcInput] = useDebounce(calculationInput, 350);
 
-    useEffect(() => {
-        const results = calculateArrearsLogic(debouncedCalcInput);
-        setCalculationResults(results);
+    const calculationResults = useMemo(() => {
+        return calculateArrearsLogic(debouncedCalcInput);
     }, [debouncedCalcInput]);
 
     const summary = useMemo(() => {
