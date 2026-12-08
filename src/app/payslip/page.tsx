@@ -154,30 +154,6 @@ export default function PayslipPage() {
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs font-semibold text-slate-600">Salary Month (वेतन महिना)</Label>
-                                        <Input 
-                                            type="month"
-                                            name="month" 
-                                            value={formData.month} 
-                                            onChange={handleInputChange} 
-                                            className="bg-slate-50 border-slate-200" 
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs font-semibold text-slate-600">Gender (लिंग - व्यवसाय कर नियमासाठी)</Label>
-                                        <select 
-                                            name="gender" 
-                                            value={formData.gender} 
-                                            onChange={handleInputChange} 
-                                            className="flex h-10 w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        >
-                                            <option value="Male">Male (पुरुष)</option>
-                                            <option value="Female">Female (महिला - ₹25,000 पर्यंत PT माफी)</option>
-                                        </select>
-                                    </div>
-                                    
-                                    <div className="space-y-1.5">
                                         <Label className="text-xs font-semibold text-slate-600">Pension Scheme (पेन्शन योजना)</Label>
                                         <select 
                                             name="employeeType" 
