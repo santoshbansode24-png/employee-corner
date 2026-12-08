@@ -6,6 +6,7 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import { CapacitorBridge } from "@/components/CapacitorBridge";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { CookieConsentBanner } from "@/components/layout/CookieConsentBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,6 +21,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Smart Toolkit | Employee Corner 2.0",
   description: "Next.js 16 Accelerated Financial Tools",
+  ...(process.env.NEXT_PUBLIC_ADSENSE_CLIENT
+    ? { other: { "google-adsense-account": process.env.NEXT_PUBLIC_ADSENSE_CLIENT } }
+    : {}),
 };
 
 export const viewport: Viewport = {
@@ -57,6 +61,7 @@ export default function RootLayout({
               <SiteFooter />
             </div>
         </AppSidebar>
+        <CookieConsentBanner />
       </body>
     </html>
   );

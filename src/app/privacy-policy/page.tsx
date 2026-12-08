@@ -114,7 +114,24 @@ export default function PrivacyPolicyPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-slate-900">5. Contact Us</h2>
+                        <h2 className="text-lg font-bold text-slate-900">5. Your Rights &amp; Consent</h2>
+                        <p>
+                            You may clear your browser&apos;s local storage/cookies at any time, disable cookies in your browser
+                            settings, or opt out of personalized Google advertising. Since we do not maintain user accounts
+                            or personal databases, no personal calculation records are stored on our servers.
+                        </p>
+                    </section>
+
+                    <section className="space-y-2">
+                        <h2 className="text-lg font-bold text-slate-900">6. Changes to This Policy</h2>
+                        <p>
+                            We may update this Privacy Policy periodically to reflect regulatory or service updates. Any
+                            changes will be posted on this page with an updated revision date.
+                        </p>
+                    </section>
+
+                    <section className="space-y-2">
+                        <h2 className="text-lg font-bold text-slate-900">7. Contact Us</h2>
                         <p>
                             If you have any questions about this Privacy Policy, please visit our{" "}
                             <Link href="/contact" className="text-blue-600 underline font-semibold">
