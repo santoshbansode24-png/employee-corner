@@ -5,6 +5,7 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { AdMob, BannerAdSize, BannerAdPosition } from "@capacitor-community/admob";
 
 function blobToBase64(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -44,6 +45,26 @@ async function saveAndShareBlobUrl(blobUrl: string, suggestedName?: string | nul
 export function CapacitorBridge() {
     useEffect(() => {
         if (!Capacitor.isNativePlatform()) return;
+
+        // 0. Initialize AdMob & show bottom banner on Android APK
+        const admobBannerId = process.env.NEXT_PUBLIC_ADMOB_BANNER_ID;
+        const isTesting = !admobBannerId;
+        (async () => {
+            try {
+                await AdMob.initialize({
+                    initializeForTesting: isTesting,
+                });
+                await AdMob.showBanner({
+                    adId: admobBannerId || "ca-app-pub-3940256099942544/6300978111",
+                    adSize: BannerAdSize.ADAPTIVE_BANNER,
+                    position: BannerAdPosition.BOTTOM_CENTER,
+                    margin: 0,
+                    isTesting,
+                });
+            } catch (err) {
+                console.warn("AdMob init/banner notice:", err);
+            }
+        })();
 
         // 1. Hardware Back Button support
         const backListenerPromise = CapApp.addListener("backButton", ({ canGoBack }) => {
