@@ -5,6 +5,7 @@ import "./globals.css";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { CapacitorBridge } from "@/components/CapacitorBridge";
 import { AdBanner } from "@/components/ads/AdBanner";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -53,6 +54,7 @@ export default function RootLayout({
             <div>
               {children}
               <AdBanner />
+              <SiteFooter />
             </div>
         </AppSidebar>
       </body>
