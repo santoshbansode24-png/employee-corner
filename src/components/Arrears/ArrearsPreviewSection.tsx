@@ -266,9 +266,13 @@ const ArrearsPreviewSection: React.FC<ArrearsPreviewSectionProps> = ({
                                         <td className="p-2 text-center text-slate-500 tabular-nums">{idx + 1}</td>
                                         <td className="p-2 font-semibold text-slate-800 whitespace-nowrap text-center sticky left-0 z-10 bg-inherit shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                                             {row.isSplitPeriod ? (
-                                                <div className="flex flex-col items-center justify-center">
-                                                    <span className="font-bold text-blue-950 text-xs">
-                                                        {row.periodLabel || row.label}
+                                                <div className="flex flex-col items-center justify-center whitespace-normal leading-tight">
+                                                    <span className="font-bold text-blue-950 text-[11px]">
+                                                        {row.startDateDMY}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-500">to</span>
+                                                    <span className="font-bold text-blue-950 text-[11px]">
+                                                        {row.endDateDMY}
                                                     </span>
                                                     <span className="text-[10px] text-blue-700 font-semibold bg-blue-100/70 px-1.5 py-0.5 rounded mt-0.5 inline-block">
                                                         {row.days} days

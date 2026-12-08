@@ -297,7 +297,7 @@ const ArrearsPDFDocument: React.FC<PDFProps> = ({ basicInfo, customColumns = [],
 
     // Proportional, balanced column width calculations (room for 7-digit totals without shrinking font)
     const wSr = 2.1;
-    const wMonth = 5.8;
+    const wMonth = 6.4;
     const wPay = 4.9;
     const wGp = 4.0;
     const wTotalBasic = 4.9;

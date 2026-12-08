@@ -289,7 +289,7 @@ export const generateCalculationPeriods = (
 
             const periodLabel = isSplit
                 ? `${startDateDMY} to ${endDateDMY}`
-                : `01.${String(currentMonth).padStart(2, '0')}.${currentYear}`;
+                : `${MONTHS[currentMonth - 1].slice(0, 3)} ${currentYear}`;
 
             periods.push({
                 month: currentMonth,

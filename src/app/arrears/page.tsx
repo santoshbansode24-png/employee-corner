@@ -8,7 +8,7 @@ import ConfigurationCard from '@/components/Arrears/ConfigurationCard';
 import DueDrawnCard from '@/components/Arrears/DueDrawnCard';
 import ArrearsPreviewSection from '@/components/Arrears/ArrearsPreviewSection';
 import ArrearsPDFDownloadButton from '@/components/Arrears/ArrearsPDFDownloadButton';
-import { Landmark, Sparkles, RotateCcw } from 'lucide-react';
+import { Landmark, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const INITIAL_BASIC_INFO = {
@@ -200,7 +200,6 @@ export default function ArrearsPage() {
                             Arrears Statement Calculator
                         </h1>
                     </div>
-
                     <div className="flex items-center gap-2">
                         <Button
                             type="button"
@@ -212,16 +211,6 @@ export default function ArrearsPage() {
                         >
                             <RotateCcw size={14} className="text-rose-600" />
                             Reset / Clear
-                        </Button>
-                        <Button
-                            type="button"
-                            onClick={loadSampleData}
-                            variant="outline"
-                            size="sm"
-                            className="flex items-center gap-1.5 border-blue-200 text-blue-700 bg-blue-50/50 hover:bg-blue-100/60 font-semibold rounded-lg text-xs sm:text-sm h-9 px-3 cursor-pointer"
-                        >
-                            <Sparkles size={14} className="text-blue-600" />
-                            Load Sample Scenario
                         </Button>
                     </div>
                 </div>
