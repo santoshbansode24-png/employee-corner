@@ -46,10 +46,10 @@ export function CapacitorBridge() {
     useEffect(() => {
         if (!Capacitor.isNativePlatform()) return;
 
-        // 0. Initialize AdMob & show bottom banner on Android APK
+        // 0. Defer AdMob init so the app UI renders and becomes interactive immediately
         const admobBannerId = process.env.NEXT_PUBLIC_ADMOB_BANNER_ID;
         const isTesting = !admobBannerId;
-        (async () => {
+        const admobTimer = setTimeout(async () => {
             try {
                 await AdMob.initialize({
                     initializeForTesting: isTesting,
@@ -64,7 +64,7 @@ export function CapacitorBridge() {
             } catch (err) {
                 console.warn("AdMob init/banner notice:", err);
             }
-        })();
+        }, 1500);
 
         // 1. Hardware Back Button support
         const backListenerPromise = CapApp.addListener("backButton", ({ canGoBack }) => {
@@ -111,6 +111,7 @@ export function CapacitorBridge() {
         document.addEventListener("click", handleAnchorClick, true);
 
         return () => {
+            clearTimeout(admobTimer);
             document.removeEventListener("click", handleAnchorClick, true);
             window.open = originalOpen;
             backListenerPromise.then((handle) => handle.remove()).catch(() => {});

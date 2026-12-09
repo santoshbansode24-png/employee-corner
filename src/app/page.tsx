@@ -124,7 +124,7 @@ export default function Dashboard() {
     return (
         <div className="min-h-screen bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-50 font-sans relative">
             <div className="px-3.5 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-8 lg:px-8">
-                <div className="w-full max-w-[1400px] mx-auto space-y-4 sm:space-y-5 animate-in slide-in-from-bottom-4 duration-500 fade-in">
+                <div className="w-full max-w-[1400px] mx-auto space-y-4 sm:space-y-5">
 
                     {/* Glossy Compact Brand Header */}
                     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 px-4 py-3 sm:px-6 sm:py-3.5 shadow-[0_10px_25px_-8px_rgba(37,99,235,0.45)] border border-white/25">
@@ -132,14 +132,14 @@ export default function Dashboard() {
                         <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent pointer-events-none" />
                         <div className="relative z-10 flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5 sm:gap-3">
-                                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/20 backdrop-blur-md border border-white/35 flex items-center justify-center text-white shadow-inner shrink-0">
+                                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/20 border border-white/35 flex items-center justify-center text-white shadow-inner shrink-0">
                                     <Sparkles size={18} strokeWidth={2.2} />
                                 </div>
                                 <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
                                     Employee Corner
                                 </h1>
                             </div>
-                            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/20 text-white border border-white/30 backdrop-blur-md shrink-0">
+                            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/20 text-white border border-white/30 shrink-0">
                                 2.0
                             </span>
                         </div>
@@ -153,10 +153,11 @@ export default function Dashboard() {
                                 <Link
                                     key={tool.path}
                                     href={tool.path}
+                                    prefetch={false}
                                     className="group block h-full cursor-pointer"
                                 >
                                     <Card
-                                        className={`h-full border ${tool.cardBg} ${tool.glow} transition-all duration-200 hover:-translate-y-0.5 rounded-2xl overflow-hidden relative`}
+                                        className={`h-full border ${tool.cardBg} ${tool.glow} transition-transform duration-200 hover:-translate-y-0.5 rounded-2xl overflow-hidden relative`}
                                     >
                                         {/* Glossy glass highlight */}
                                         <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/65 via-white/20 to-transparent pointer-events-none" />
@@ -169,7 +170,7 @@ export default function Dashboard() {
                                                     <IconComponent size={20} strokeWidth={2.1} className="relative z-10" />
                                                 </div>
                                                 <span
-                                                    className={`text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border backdrop-blur-xs shadow-2xs ${tool.badgeStyle} shrink-0`}
+                                                    className={`text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border shadow-2xs ${tool.badgeStyle} shrink-0`}
                                                 >
                                                     {tool.badge}
                                                 </span>
