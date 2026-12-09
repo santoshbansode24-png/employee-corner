@@ -1,617 +1,738 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
     BookOpenCheck,
     Search,
-    Plus,
     FileUp,
-    Link2,
     ExternalLink,
     AlertCircle,
     Loader2,
-    X,
     CheckCircle2,
     Download,
     FileText,
-    FolderOpen,
+    Trash2,
     Copy,
     Check,
-    Sparkles,
+    ShieldCheck,
+    HardDrive,
+    Globe,
+    Scissors,
+    X,
 } from "lucide-react";
+import {
+    extractPdfPages,
+    extractPdfTextByPage,
+    formatFileSize,
+    MAX_PDF_SIZE_BYTES,
+    searchPdfPages,
+    type PageSearchMatch,
+    type PdfPageText,
+} from "@/lib/pdf-tools";
+import {
+    deleteDevicePdf,
+    getDevicePdfBlob,
+    listDevicePdfs,
+    saveDevicePdf,
+    type DevicePdfSummary,
+} from "@/lib/device-pdf-db";
 
-interface Citation {
-    document_title: string;
-    page_number: number;
-    source_url: string;
-    download_url?: string;
-    document_date?: string | null;
-}
-
-interface GroupedCitation {
-    document_title: string;
-    pages: number[];
-    primaryPage: number;
-    source_url: string;
-    download_url: string;
-    document_date?: string | null;
-}
-
-interface QueryResult {
-    answer: string;
-    citations: Citation[];
-}
-
-interface VaultDocument {
+interface OfficialRuleDoc {
     id: string;
     title: string;
-    source_url: string | null;
-    download_url?: string;
-    department: string;
-    page_count: number;
-    upload_date: string;
+    category: string;
+    grNumber?: string | null;
+    documentDate?: string | null;
+    fileName: string;
+    fileSize: number;
+    pageCount: number;
+    publicUrl: string;
+    pages: PdfPageText[];
+    createdAt: string;
 }
 
-const STARTER_QUESTIONS = [
-    "प्रवास भत्ता नियम काय आहेत?",
-    "रजा रोखीकरण (Leave Encashment) नियम",
-    "30 year service commutation rule",
-];
+type UnifiedDoc =
+    | {
+          source: "official";
+          id: string;
+          title: string;
+          category: string;
+          grNumber?: string | null;
+          documentDate?: string | null;
+          fileName: string;
+          fileSize: number;
+          pageCount: number;
+          pages: PdfPageText[];
+          publicUrl: string;
+          createdAt: string;
+      }
+    | {
+          source: "device";
+          id: string;
+          title: string;
+          category: string;
+          fileName: string;
+          fileSize: number;
+          pageCount: number;
+          pages: PdfPageText[];
+          createdAt: string;
+      };
 
 export default function RuleAndDocumentFinderPage() {
-    const [vaultDocs, setVaultDocs] = useState<VaultDocument[]>([]);
-    const [selectedDoc, setSelectedDoc] = useState<VaultDocument | null>(null);
+    const [officialDocs, setOfficialDocs] = useState<OfficialRuleDoc[]>([]);
+    const [officialConfigured, setOfficialConfigured] = useState(true);
+    const [deviceDocs, setDeviceDocs] = useState<DevicePdfSummary[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    const [query, setQuery] = useState("");
-    const [isSearching, setIsSearching] = useState(false);
-    const [result, setResult] = useState<QueryResult | null>(null);
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [copied, setCopied] = useState(false);
+    const [activeTab, setActiveTab] = useState<"all" | "official" | "device">("all");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("All");
 
-    // + Menu & Upload/Link state
-    const [showPlusMenu, setShowPlusMenu] = useState(false);
-    const [showLinkInput, setShowLinkInput] = useState(false);
-    const [linkUrl, setLinkUrl] = useState("");
-    const [isUploading, setIsUploading] = useState(false);
-    const [uploadNotice, setUploadNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+    // Device PDF Upload state
+    const [uploadingDevice, setUploadingDevice] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState("");
+    const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const searchInputRef = useRef<HTMLInputElement>(null);
 
-    const fetchVaultDocs = async (signal?: AbortSignal) => {
+    // Inspector / Extractor Modal state
+    const [inspectDoc, setInspectDoc] = useState<UnifiedDoc | null>(null);
+    const [inspectPage, setInspectPage] = useState(1);
+    const [extractFrom, setExtractFrom] = useState(1);
+    const [extractTo, setExtractTo] = useState(1);
+    const [extractingPdf, setExtractingPdf] = useState(false);
+    const [copiedPage, setCopiedPage] = useState(false);
+
+    const loadAllDocuments = async () => {
+        setLoading(true);
         try {
-            const res = await fetch("/api/gr-finder", { signal });
-            const data = await res.json();
-            if (Array.isArray(data.documents)) {
-                setVaultDocs(data.documents);
+            const [localList, officialRes] = await Promise.all([
+                listDevicePdfs().catch(() => [] as DevicePdfSummary[]),
+                fetch("/api/rules", { cache: "no-store" })
+                    .then((r) => r.json())
+                    .catch(() => ({ configured: false, documents: [] })),
+            ]);
+            setDeviceDocs(localList);
+            setOfficialConfigured(Boolean(officialRes.configured));
+            if (Array.isArray(officialRes.documents)) {
+                setOfficialDocs(officialRes.documents);
             }
-        } catch {
-            // Keep UI responsive even if vault list fails or aborts
+        } finally {
+            setLoading(false);
         }
     };
 
     useEffect(() => {
-        const controller = new AbortController();
-        fetchVaultDocs(controller.signal);
-        return () => controller.abort();
+        loadAllDocuments();
     }, []);
 
-    const handleSearch = async (e?: React.FormEvent, overrideQuery?: string) => {
-        if (e) e.preventDefault();
-        if (isSearching) return;
+    const unifiedDocs: UnifiedDoc[] = useMemo(() => {
+        const official: UnifiedDoc[] = officialDocs.map((d) => ({
+            source: "official",
+            id: d.id,
+            title: d.title,
+            category: d.category,
+            grNumber: d.grNumber,
+            documentDate: d.documentDate,
+            fileName: d.fileName,
+            fileSize: d.fileSize,
+            pageCount: d.pageCount,
+            pages: d.pages || [],
+            publicUrl: d.publicUrl,
+            createdAt: d.createdAt,
+        }));
+        const device: UnifiedDoc[] = deviceDocs.map((d) => ({
+            source: "device",
+            id: d.id,
+            title: d.title,
+            category: d.category,
+            fileName: d.fileName,
+            fileSize: d.fileSize,
+            pageCount: d.pageCount,
+            pages: d.pages || [],
+            createdAt: d.createdAt,
+        }));
+        return [...device, ...official].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+    }, [officialDocs, deviceDocs]);
 
-        const text = (overrideQuery ?? query).trim();
-        if (text.length < 3) {
-            setErrorMsg("Please enter a question (at least 3 characters).");
-            return;
+    const categories = useMemo(() => {
+        const set = new Set<string>(["All"]);
+        for (const d of unifiedDocs) {
+            if (d.category) set.add(d.category);
         }
-        if (overrideQuery) setQuery(overrideQuery);
+        return Array.from(set);
+    }, [unifiedDocs]);
 
-        setIsSearching(true);
-        setErrorMsg(null);
-        setResult(null);
-        setCopied(false);
-        setShowPlusMenu(false);
+    const filteredResults = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return unifiedDocs
+            .filter((doc) => {
+                if (activeTab !== "all" && doc.source !== activeTab) return false;
+                if (selectedCategory !== "All" && doc.category !== selectedCategory) return false;
+                return true;
+            })
+            .map((doc) => {
+                const matches: PageSearchMatch[] = q ? searchPdfPages(doc.pages, q) : [];
+                const metaMatch =
+                    !q ||
+                    doc.title.toLowerCase().includes(q) ||
+                    doc.category.toLowerCase().includes(q) ||
+                    doc.fileName.toLowerCase().includes(q) ||
+                    (doc.source === "official" && doc.grNumber?.toLowerCase().includes(q));
 
-        try {
-            const res = await fetch("/api/gr-finder", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    action: "query",
-                    query: text,
-                    document_id: selectedDoc?.id,
-                }),
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                setErrorMsg(data.detail || data.error || "Search failed. Please try again.");
-                return;
-            }
-            setResult(data);
-        } catch {
-            setErrorMsg("Network error while searching.");
-        } finally {
-            setIsSearching(false);
-        }
-    };
+                return { doc, matches, metaMatch };
+            })
+            .filter((item) => !q || item.metaMatch || item.matches.length > 0);
+    }, [unifiedDocs, activeTab, selectedCategory, searchQuery]);
 
-    const handlePdfSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleDeviceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        e.target.value = "";
+        setNotice(null);
 
-        setShowPlusMenu(false);
-        setIsUploading(true);
-        setUploadNotice(null);
-
-        try {
-            const formData = new FormData();
-            formData.append("file", file);
-            formData.append("title", file.name.replace(/\.pdf$/i, ""));
-
-            const res = await fetch("/api/gr-finder", {
-                method: "POST",
-                body: formData,
+        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+            setNotice({ type: "error", text: "Please select a valid PDF file." });
+            e.target.value = "";
+            return;
+        }
+        if (file.size > MAX_PDF_SIZE_BYTES) {
+            setNotice({
+                type: "error",
+                text: `File size (${formatFileSize(file.size)}) exceeds the 50 MB limit.`,
             });
-            const data = await res.json();
-            if (!res.ok) {
-                setUploadNotice({ type: "error", text: data.detail || data.error || "PDF upload failed." });
-                return;
-            }
-            setUploadNotice({ type: "success", text: `Added "${file.name}" — ready to search anytime.` });
-            fetchVaultDocs();
-        } catch {
-            setUploadNotice({ type: "error", text: "Network error while uploading PDF." });
-        } finally {
-            setIsUploading(false);
+            e.target.value = "";
+            return;
         }
-    };
 
-    const handleAddLink = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const url = linkUrl.trim();
-        if (!url) return;
-
-        setIsUploading(true);
-        setUploadNotice(null);
-
+        setUploadingDevice(true);
+        setUploadProgress("Reading PDF on your device...");
         try {
-            const res = await fetch("/api/gr-finder", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "submit-url", url }),
+            const buffer = await file.arrayBuffer();
+            const { pageCount, pages } = await extractPdfTextByPage(buffer, (cur, total) => {
+                setUploadProgress(`Indexing text: page ${cur} of ${total}...`);
             });
-            const data = await res.json();
-            if (!res.ok) {
-                setUploadNotice({ type: "error", text: data.detail || data.error || "Could not add link." });
-                return;
-            }
-            setUploadNotice({ type: "success", text: data.message || "Added — ready to search anytime." });
-            setLinkUrl("");
-            setShowLinkInput(false);
-            fetchVaultDocs();
-        } catch {
-            setUploadNotice({ type: "error", text: "Network error while adding link." });
+
+            const id =
+                typeof crypto !== "undefined" && crypto.randomUUID
+                    ? crypto.randomUUID()
+                    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+            const title = file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
+            await saveDevicePdf({
+                id,
+                title,
+                category: "My Personal PDF",
+                fileName: file.name,
+                fileSize: file.size,
+                pageCount,
+                pages,
+                pdfBlob: file,
+                createdAt: new Date().toISOString(),
+            });
+
+            setNotice({
+                type: "success",
+                text: `"${title}" (${pageCount} pages) saved privately on your device!`,
+            });
+            const updated = await listDevicePdfs();
+            setDeviceDocs(updated);
+            setActiveTab("device");
+        } catch (err) {
+            setNotice({
+                type: "error",
+                text: err instanceof Error ? err.message : "Failed to process PDF on device.",
+            });
         } finally {
-            setIsUploading(false);
+            setUploadingDevice(false);
+            setUploadProgress("");
+            if (fileInputRef.current) fileInputRef.current.value = "";
         }
     };
 
-    const buildCitationUrl = (url: string, pageNumber: number) => {
-        if (!url) return "";
-        if (url.toLowerCase().includes(".pdf") && !url.includes("#")) {
-            return `${url}#page=${pageNumber}`;
-        }
-        return url;
+    const handleDeleteDeviceDoc = async (id: string, title: string) => {
+        if (!confirm(`Remove "${title}" from this device?`)) return;
+        await deleteDevicePdf(id);
+        setDeviceDocs((prev) => prev.filter((d) => d.id !== id));
+        if (inspectDoc?.id === id) setInspectDoc(null);
     };
 
-    const groupedCitations: GroupedCitation[] = React.useMemo(() => {
-        if (!result?.citations?.length) return [];
-        const map = new Map<string, GroupedCitation>();
-        for (const cit of result.citations) {
-            const existing = map.get(cit.document_title);
-            if (existing) {
-                if (!existing.pages.includes(cit.page_number)) {
-                    existing.pages.push(cit.page_number);
-                }
-                if (!existing.source_url && cit.source_url) existing.source_url = cit.source_url;
-                if (!existing.download_url && (cit.download_url || cit.source_url)) {
-                    existing.download_url = cit.download_url || cit.source_url;
-                }
+    const handleOpenPdf = async (doc: UnifiedDoc) => {
+        if (doc.source === "official") {
+            window.open(doc.publicUrl, "_blank", "noopener,noreferrer");
+            return;
+        }
+        const blob = await getDevicePdfBlob(doc.id);
+        if (!blob) {
+            setNotice({ type: "error", text: "PDF file not found in device storage." });
+            return;
+        }
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener,noreferrer");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    };
+
+    const openInspector = (doc: UnifiedDoc, initialPage = 1) => {
+        setInspectDoc(doc);
+        setInspectPage(initialPage);
+        setExtractFrom(initialPage);
+        setExtractTo(Math.min(doc.pageCount, initialPage));
+        setCopiedPage(false);
+    };
+
+    const handleCopyPageText = async () => {
+        if (!inspectDoc) return;
+        const pageObj = inspectDoc.pages.find((p) => p.pageNumber === inspectPage);
+        const text = pageObj?.text || "";
+        if (!text) return;
+        await navigator.clipboard.writeText(text);
+        setCopiedPage(true);
+        setTimeout(() => setCopiedPage(false), 2000);
+    };
+
+    const handleExtractPagesDownload = async () => {
+        if (!inspectDoc) return;
+        setExtractingPdf(true);
+        try {
+            let sourceBuffer: ArrayBuffer;
+            if (inspectDoc.source === "device") {
+                const blob = await getDevicePdfBlob(inspectDoc.id);
+                if (!blob) throw new Error("Local PDF not found.");
+                sourceBuffer = await blob.arrayBuffer();
             } else {
-                map.set(cit.document_title, {
-                    document_title: cit.document_title,
-                    pages: [cit.page_number],
-                    primaryPage: cit.page_number,
-                    source_url: cit.source_url || "",
-                    download_url: cit.download_url || cit.source_url || "",
-                    document_date: cit.document_date || null,
-                });
+                const res = await fetch(inspectDoc.publicUrl);
+                if (!res.ok) throw new Error("Could not download PDF for extraction.");
+                sourceBuffer = await res.arrayBuffer();
             }
+
+            const outBytes = await extractPdfPages(sourceBuffer, extractFrom, extractTo);
+            const blob = new Blob([new Uint8Array(outBytes)], { type: "application/pdf" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${inspectDoc.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}_p${extractFrom}-${extractTo}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } catch (err) {
+            setNotice({
+                type: "error",
+                text: err instanceof Error ? err.message : "Failed to extract pages.",
+            });
+        } finally {
+            setExtractingPdf(false);
         }
-        return Array.from(map.values());
-    }, [result]);
-
-    const downloadableDocs = groupedCitations.filter((c) => Boolean(c.download_url));
-
-    const handleDownloadAll = () => {
-        downloadableDocs.forEach((doc, idx) => {
-            setTimeout(() => {
-                window.open(doc.download_url, "_blank", "noopener,noreferrer");
-            }, idx * 250);
-        });
     };
+
+    const currentInspectText =
+        inspectDoc?.pages.find((p) => p.pageNumber === inspectPage)?.text ||
+        "No selectable text found on this page (it may be a scanned image PDF).";
 
     return (
-        <div className="min-h-screen bg-slate-50/70 py-4 sm:py-6 px-3 sm:px-6 font-sans">
-            <div className="max-w-3xl mx-auto space-y-4">
-
-                {/* 1. Clear 3-Second Guided Header */}
-                <Card className="border-indigo-100 shadow-sm rounded-2xl bg-gradient-to-br from-white via-indigo-50/40 to-sky-50/50">
-                    <CardContent className="p-4 sm:p-5">
-                        <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-                                <BookOpenCheck size={20} />
-                            </div>
-                            <div className="space-y-0.5">
-                                <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
-                                    Rule &amp; Document Finder (नियम व दस्तऐवज शोध)
-                                </h1>
-                                <p className="text-xs text-slate-600 leading-relaxed">
-                                    Ask any question in Marathi or English — get exact answers from uploaded rules &amp; PDFs with Page No. and 1-click download.
-                                </p>
-                            </div>
+        <div className="min-h-screen bg-slate-50 py-6 px-4">
+            <div className="max-w-5xl mx-auto space-y-5">
+                {/* Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                            <BookOpenCheck className="w-6 h-6" />
                         </div>
-                    </CardContent>
-                </Card>
-
-                {/* Hidden PDF File Input */}
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/pdf"
-                    onChange={handlePdfSelected}
-                    className="hidden"
-                />
-
-                {/* 2. Upload Your Important Document for Future Use (Above Search) */}
-                <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
-                    <CardContent className="p-4 sm:p-5 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                                    <FolderOpen size={17} className="text-emerald-600 shrink-0" />
-                                    <span>Upload Your Important Document for Future Use ({vaultDocs.length})</span>
-                                </h2>
-                                <p className="text-xs font-semibold text-emerald-700 mt-0.5">
-                                    भविष्यातील वापरासाठी तुमचा महत्त्वाचा दस्तऐवज अपलोड करा
-                                </p>
-                                <p className="text-[11px] text-slate-500 mt-0.5">
-                                    Any PDF or link added here can be searched and downloaded anytime (do not upload personal files).
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    disabled={isUploading}
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer flex items-center gap-1"
-                                >
-                                    <FileUp size={13} />
-                                    + Upload PDF
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                        setShowLinkInput((prev) => !prev);
-                                    }}
-                                    className="h-8 px-3 rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold text-xs cursor-pointer flex items-center gap-1"
-                                >
-                                    <Link2 size={13} />
-                                    + Add Link
-                                </Button>
-                            </div>
+                        <div>
+                            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+                                Rules &amp; Document Finder
+                            </h1>
+                            <p className="text-xs sm:text-sm text-slate-500">
+                                Search Official GRs &amp; keep your own PDFs privately on this device (Max 50 MB)
+                            </p>
                         </div>
-                    </CardContent>
-                </Card>
+                    </div>
 
-                {/* 3. Focused Search Bar + Scope Indicator */}
-                <Card className="border-slate-200 shadow-sm rounded-2xl bg-white overflow-visible">
-                    <CardContent className="p-3.5 sm:p-4 space-y-3">
-                        {/* Scope Pill */}
-                        <div className="flex items-center justify-between gap-2">
-                            {selectedDoc ? (
-                                <div className="flex items-center justify-between gap-2 w-full bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-1.5 rounded-xl text-xs font-bold">
-                                    <span className="truncate">
-                                        Searching only inside: <span className="font-extrabold">{selectedDoc.title}</span>
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => setSelectedDoc(null)}
-                                        className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-950 cursor-pointer shrink-0"
-                                    >
-                                        <X size={13} />
-                                        All Docs
-                                    </button>
-                                </div>
+                    <div className="flex items-center gap-2">
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            onChange={handleDeviceUpload}
+                            className="hidden"
+                        />
+                        <Button
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={uploadingDevice}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                            size="sm"
+                        >
+                            {uploadingDevice ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
                             ) : (
-                                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-full">
-                                    <Sparkles size={12} />
-                                    <span>
-                                        Searching across {vaultDocs.length} uploaded {vaultDocs.length === 1 ? "document" : "documents"} (अपलोड केलेल्या दस्तऐवजांमधून शोध)
-                                    </span>
-                                </div>
+                                <FileUp className="w-4 h-4" />
                             )}
-                        </div>
-
-                        {/* Search Row */}
-                        <form onSubmit={(e) => handleSearch(e)} className="flex items-center gap-2 relative">
-                            <div className="relative shrink-0">
-                                <button
-                                    type="button"
-                                    disabled={isUploading}
-                                    onClick={() => {
-                                        setShowPlusMenu((prev) => !prev);
-                                        setShowLinkInput(false);
-                                    }}
-                                    aria-label="Add PDF, website link, or Drive link"
-                                    className="h-10 px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 flex items-center gap-1 font-bold text-xs cursor-pointer transition-colors"
-                                >
-                                    {isUploading ? <Loader2 size={16} className="animate-spin text-indigo-600" /> : <Plus size={17} />}
-                                    <span className="hidden sm:inline">Add</span>
-                                </button>
-
-                                {showPlusMenu && (
-                                    <div className="absolute left-0 top-12 z-30 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 space-y-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer text-left"
-                                        >
-                                            <FileUp size={15} className="text-emerald-600 shrink-0" />
-                                            Upload PDF File
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setShowPlusMenu(false);
-                                                setShowLinkInput(true);
-                                            }}
-                                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer text-left"
-                                        >
-                                            <Link2 size={15} className="text-indigo-600 shrink-0" />
-                                            Add Website / Drive Link
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="relative flex-1">
-                                <Input
-                                    ref={searchInputRef}
-                                    type="text"
-                                    placeholder="Ask in Marathi or English..."
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                    className="pr-8 bg-slate-50 border-slate-200 focus-visible:ring-indigo-500 text-sm h-10 rounded-xl"
-                                />
-                                {query && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuery("")}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                                        aria-label="Clear query"
-                                    >
-                                        <X size={15} />
-                                    </button>
-                                )}
-                            </div>
-
-                            <Button
-                                type="submit"
-                                disabled={isSearching}
-                                className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 shrink-0"
-                            >
-                                {isSearching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
-                                <span>Search</span>
+                            Add PDF to My Device
+                        </Button>
+                        <Link href="/admin">
+                            <Button variant="outline" size="sm" className="gap-1.5">
+                                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                                Admin Login
                             </Button>
-                        </form>
+                        </Link>
+                    </div>
+                </div>
 
-                        {/* Starter Question Chips (shown before first result) */}
-                        {!result && !isSearching && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                <span className="text-[11px] font-semibold text-slate-500">Try asking:</span>
-                                {STARTER_QUESTIONS.map((sample) => (
-                                    <button
-                                        key={sample}
-                                        type="button"
-                                        onClick={() => handleSearch(undefined, sample)}
-                                        className="text-[11px] font-semibold text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100/70 border border-indigo-200/80 px-2.5 py-1 rounded-full transition-colors cursor-pointer"
-                                    >
-                                        {sample}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Inline Website / Drive URL Input */}
-                        {showLinkInput && (
-                            <form onSubmit={handleAddLink} className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                                <Input
-                                    type="url"
-                                    required
-                                    placeholder="Paste PDF URL, Website URL, or Google Drive link..."
-                                    value={linkUrl}
-                                    onChange={(e) => setLinkUrl(e.target.value)}
-                                    className="flex-1 bg-slate-50 border-slate-200 text-xs sm:text-sm h-9 rounded-xl"
-                                />
-                                <Button
-                                    type="submit"
-                                    disabled={isUploading}
-                                    className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer shrink-0"
-                                >
-                                    {isUploading ? "Adding..." : "Add"}
-                                </Button>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowLinkInput(false)}
-                                    className="p-1.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-                                    aria-label="Close link input"
-                                >
-                                    <X size={16} />
-                                </button>
-                            </form>
-                        )}
-
-                        {/* Upload / Link Status */}
-                        {uploadNotice && (
-                            <div
-                                className={`text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2 ${
-                                    uploadNotice.type === "success"
-                                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                        : "bg-rose-50 text-rose-800 border border-rose-200"
-                                }`}
-                            >
-                                {uploadNotice.type === "success" ? (
-                                    <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
-                                ) : (
-                                    <AlertCircle size={15} className="text-rose-600 shrink-0" />
-                                )}
-                                <span>{uploadNotice.text}</span>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Error */}
-                {errorMsg && (
-                    <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center gap-2">
-                        <AlertCircle size={16} className="text-rose-600 shrink-0" />
-                        <span>{errorMsg}</span>
+                {/* Upload Progress / Notices */}
+                {uploadProgress && (
+                    <div className="bg-blue-50 border border-blue-200 text-blue-800 rounded-lg p-3 text-xs flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        <span>{uploadProgress}</span>
                     </div>
                 )}
 
-                {/* 3. Answer + Sources Directly Below */}
-                {result && (
-                    <Card className="border-emerald-200 shadow-sm rounded-2xl bg-white">
-                        <CardContent className="p-4 sm:p-5 space-y-4">
-                            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                                <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900">
-                                    <CheckCircle2 size={16} className="text-emerald-600" />
-                                    Answer from Uploaded Documents
+                {notice && (
+                    <div
+                        className={`rounded-lg p-3 text-xs flex items-center justify-between gap-2 border ${
+                            notice.type === "success"
+                                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                : "bg-red-50 border-red-200 text-red-700"
+                        }`}
+                    >
+                        <div className="flex items-center gap-2">
+                            {notice.type === "success" ? (
+                                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            ) : (
+                                <AlertCircle className="w-4 h-4 shrink-0" />
+                            )}
+                            <span>{notice.text}</span>
+                        </div>
+                        <button onClick={() => setNotice(null)} className="p-0.5 hover:opacity-70">
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                )}
+
+                {/* Search & Filters */}
+                <Card className="shadow-sm">
+                    <CardContent className="p-4 space-y-3">
+                        <div className="relative">
+                            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search keywords inside PDFs, GR number, or title (e.g., medical, HRA, pension, LTC)..."
+                                className="pl-9 pr-9 h-10"
+                            />
+                            {searchQuery && (
+                                <button
+                                    onClick={() => setSearchQuery("")}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap gap-1.5">
+                                <Button
+                                    variant={activeTab === "all" ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setActiveTab("all")}
+                                >
+                                    All ({unifiedDocs.length})
+                                </Button>
+                                <Button
+                                    variant={activeTab === "official" ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setActiveTab("official")}
+                                    className="gap-1.5"
+                                >
+                                    <Globe className="w-3.5 h-3.5" />
+                                    Official Rules ({officialDocs.length})
+                                </Button>
+                                <Button
+                                    variant={activeTab === "device" ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setActiveTab("device")}
+                                    className="gap-1.5"
+                                >
+                                    <HardDrive className="w-3.5 h-3.5" />
+                                    My Device PDFs ({deviceDocs.length})
+                                </Button>
+                            </div>
+
+                            <select
+                                value={selectedCategory}
+                                onChange={(e) => setSelectedCategory(e.target.value)}
+                                className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+                            >
+                                {categories.map((cat) => (
+                                    <option key={cat} value={cat}>
+                                        Category: {cat}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Privacy & Info Banner */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-900 flex items-start gap-2.5">
+                        <HardDrive className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                        <div>
+                            <span className="font-semibold">My Device PDFs (100% Private):</span> PDFs you add are
+                            saved only inside this device&apos;s browser storage (IndexedDB). They are never sent to our
+                            server.
+                        </div>
+                    </div>
+                    <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-indigo-900 flex items-start gap-2.5">
+                        <Globe className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
+                        <div>
+                            <span className="font-semibold">Official Rules (Admin Library):</span>{" "}
+                            {officialConfigured
+                                ? "Shared government rules & GRs published by Admin for all users."
+                                : "Official cloud library is awaiting Supabase setup by Admin."}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Results List */}
+                {loading ? (
+                    <Card>
+                        <CardContent className="p-10 flex items-center justify-center gap-2 text-slate-500 text-sm">
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            Loading documents...
+                        </CardContent>
+                    </Card>
+                ) : filteredResults.length === 0 ? (
+                    <Card>
+                        <CardContent className="p-10 text-center space-y-2">
+                            <FileText className="w-8 h-8 text-slate-300 mx-auto" />
+                            <p className="text-sm font-medium text-slate-700">
+                                {searchQuery ? "No matching documents or pages found." : "No PDFs added yet."}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                                Click &quot;Add PDF to My Device&quot; above to upload your personal PDFs (up to 50 MB),
+                                or ask Admin to publish official GRs.
+                            </p>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <div className="space-y-3">
+                        {filteredResults.map(({ doc, matches }) => (
+                            <Card key={`${doc.source}-${doc.id}`} className="shadow-sm hover:border-blue-200 transition-colors">
+                                <CardContent className="p-4 space-y-3">
+                                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                                        <div className="space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span
+                                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                                                        doc.source === "device"
+                                                            ? "bg-emerald-100 text-emerald-800"
+                                                            : "bg-indigo-100 text-indigo-800"
+                                                    }`}
+                                                >
+                                                    {doc.source === "device" ? "My Device (Private)" : "Official (Admin)"}
+                                                </span>
+                                                <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                                                    {doc.category}
+                                                </span>
+                                                {doc.source === "official" && doc.grNumber && (
+                                                    <span className="text-[11px] text-slate-600 font-medium">
+                                                        GR: {doc.grNumber}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <h2 className="text-base font-bold text-slate-900">{doc.title}</h2>
+                                            <p className="text-xs text-slate-500">
+                                                {doc.fileName} • {doc.pageCount} pages • {formatFileSize(doc.fileSize)}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => openInspector(doc, matches[0]?.pageNumber || 1)}
+                                                className="gap-1.5"
+                                            >
+                                                <Scissors className="w-3.5 h-3.5" />
+                                                Extract / Text
+                                            </Button>
+                                            <Button
+                                                variant="default"
+                                                size="sm"
+                                                onClick={() => handleOpenPdf(doc)}
+                                                className="gap-1.5"
+                                            >
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                                Open PDF
+                                            </Button>
+                                            {doc.source === "device" && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => handleDeleteDeviceDoc(doc.id, doc.title)}
+                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 px-2"
+                                                    title="Delete from device"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {matches.length > 0 && (
+                                        <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3 space-y-2">
+                                            <div className="text-xs font-semibold text-amber-900">
+                                                Matched on {matches.length} page{matches.length > 1 ? "s" : ""}:
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                {matches.slice(0, 3).map((m) => (
+                                                    <button
+                                                        key={m.pageNumber}
+                                                        onClick={() => openInspector(doc, m.pageNumber)}
+                                                        className="w-full text-left text-xs bg-white hover:bg-amber-50 border border-amber-100 rounded p-2 transition-colors"
+                                                    >
+                                                        <span className="font-bold text-amber-800 mr-2">
+                                                            Page {m.pageNumber}:
+                                                        </span>
+                                                        <span className="text-slate-700">{m.snippet}</span>
+                                                    </button>
+                                                ))}
+                                                {matches.length > 3 && (
+                                                    <p className="text-[11px] text-amber-800">
+                                                        + {matches.length - 3} more matching pages (click Extract / Text to browse all)
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                )}
+
+                {/* Page Text & PDF Page Extractor Modal */}
+                {inspectDoc && (
+                    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+                        <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+                            <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="font-bold text-slate-900 truncate">{inspectDoc.title}</h3>
+                                    <p className="text-xs text-slate-500">
+                                        {inspectDoc.pageCount} total pages • Copy text or extract specific pages
+                                    </p>
                                 </div>
                                 <button
-                                    type="button"
-                                    onClick={() => {
-                                        navigator.clipboard?.writeText(result.answer);
-                                        setCopied(true);
-                                        setTimeout(() => setCopied(false), 2000);
-                                    }}
-                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg cursor-pointer"
+                                    onClick={() => setInspectDoc(null)}
+                                    className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
                                 >
-                                    {copied ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                                    {copied ? "Copied" : "Copy"}
+                                    <X className="w-5 h-5" />
                                 </button>
                             </div>
 
-                            <div className="text-sm text-slate-800 whitespace-pre-line leading-relaxed font-medium">
-                                {result.answer}
-                            </div>
-
-                            {groupedCitations.length > 0 && (
-                                <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                                            Sources &amp; Exact Answer Pages
-                                        </div>
-                                        {downloadableDocs.length > 1 && (
-                                            <button
-                                                type="button"
-                                                onClick={handleDownloadAll}
-                                                className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg cursor-pointer shadow-2xs"
-                                            >
-                                                <Download size={13} />
-                                                Download All PDFs ({downloadableDocs.length})
-                                            </button>
-                                        )}
+                            <div className="p-4 space-y-4 overflow-y-auto flex-1">
+                                {/* Extract Pages Bar */}
+                                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-wrap items-end gap-3">
+                                    <div>
+                                        <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                                            From Page
+                                        </label>
+                                        <Input
+                                            type="number"
+                                            min={1}
+                                            max={inspectDoc.pageCount}
+                                            value={extractFrom}
+                                            onChange={(e) => setExtractFrom(Math.max(1, Number(e.target.value) || 1))}
+                                            className="w-24 h-8 text-xs"
+                                        />
                                     </div>
-                                    <div className="space-y-2">
-                                        {groupedCitations.map((cit, idx) => {
-                                            const openHref = buildCitationUrl(cit.source_url, cit.primaryPage);
-                                            const downloadHref = cit.download_url || cit.source_url;
-                                            const sortedPages = [...cit.pages].sort((a, b) => a - b);
-                                            return (
-                                                <div
-                                                    key={`${cit.document_title}-${idx}`}
-                                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/90"
-                                                >
-                                                    <div className="min-w-0 space-y-1">
-                                                        <div className="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1.5 truncate">
-                                                            <FileText size={14} className="text-indigo-600 shrink-0" />
-                                                            <span className="truncate">{cit.document_title}</span>
-                                                        </div>
-                                                        <div className="flex flex-wrap items-center gap-1.5">
-                                                            <span className="inline-flex items-center text-[11px] font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                                                                Answer on Page No. {cit.primaryPage}
-                                                            </span>
-                                                            {cit.document_date && (
-                                                                <span className="inline-flex items-center text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
-                                                                    Date: {cit.document_date}
-                                                                </span>
-                                                            )}
-                                                            {sortedPages.length > 1 && (
-                                                                <span className="text-[11px] font-semibold text-indigo-700">
-                                                                    (All matched pages: {sortedPages.join(", ")})
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    </div>
+                                    <div>
+                                        <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                                            To Page
+                                        </label>
+                                        <Input
+                                            type="number"
+                                            min={1}
+                                            max={inspectDoc.pageCount}
+                                            value={extractTo}
+                                            onChange={(e) =>
+                                                setExtractTo(
+                                                    Math.min(inspectDoc.pageCount, Math.max(1, Number(e.target.value) || 1))
+                                                )
+                                            }
+                                            className="w-24 h-8 text-xs"
+                                        />
+                                    </div>
+                                    <Button
+                                        size="sm"
+                                        onClick={handleExtractPagesDownload}
+                                        disabled={extractingPdf}
+                                        className="gap-1.5"
+                                    >
+                                        {extractingPdf ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <Download className="w-3.5 h-3.5" />
+                                        )}
+                                        Download Extracted Pages PDF
+                                    </Button>
+                                </div>
 
-                                                    <div className="flex items-center gap-2 shrink-0">
-                                                        {downloadHref ? (
-                                                            <a
-                                                                href={downloadHref}
-                                                                download
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg shadow-2xs"
-                                                            >
-                                                                <Download size={13} />
-                                                                Download PDF
-                                                            </a>
-                                                        ) : (
-                                                            <span className="text-[11px] font-semibold text-slate-500">
-                                                                Uploaded PDF
-                                                            </span>
-                                                        )}
-                                                        {openHref && openHref !== downloadHref && (
-                                                            <a
-                                                                href={openHref}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-lg"
-                                                            >
-                                                                Open
-                                                                <ExternalLink size={12} />
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
+                                {/* Page Text Viewer */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={inspectPage <= 1}
+                                                onClick={() => setInspectPage((p) => Math.max(1, p - 1))}
+                                            >
+                                                Prev
+                                            </Button>
+                                            <span className="text-xs font-semibold text-slate-700">
+                                                Page {inspectPage} of {inspectDoc.pageCount}
+                                            </span>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={inspectPage >= inspectDoc.pageCount}
+                                                onClick={() =>
+                                                    setInspectPage((p) => Math.min(inspectDoc.pageCount, p + 1))
+                                                }
+                                            >
+                                                Next
+                                            </Button>
+                                        </div>
+
+                                        <Button variant="outline" size="sm" onClick={handleCopyPageText} className="gap-1.5">
+                                            {copiedPage ? (
+                                                <>
+                                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                    Copied
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Copy className="w-3.5 h-3.5" />
+                                                    Copy Page Text
+                                                </>
+                                            )}
+                                        </Button>
+                                    </div>
+
+                                    <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed min-h-[180px] max-h-[320px] overflow-y-auto">
+                                        {currentInspectText}
                                     </div>
                                 </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                            </div>
+                        </div>
+                    </div>
                 )}
-
             </div>
         </div>
     );
