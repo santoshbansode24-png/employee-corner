@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -18,7 +17,6 @@ import {
     Trash2,
     Copy,
     Check,
-    ShieldCheck,
     HardDrive,
     Globe,
     Scissors,
@@ -373,12 +371,6 @@ export default function RuleAndDocumentFinderPage() {
                             )}
                             Add PDF to My Device
                         </Button>
-                        <Link href="/admin">
-                            <Button variant="outline" size="sm" className="gap-1.5">
-                                <ShieldCheck className="w-4 h-4 text-indigo-600" />
-                                Admin Login
-                            </Button>
-                        </Link>
                     </div>
                 </div>
 
