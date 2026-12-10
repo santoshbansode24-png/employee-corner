@@ -509,28 +509,44 @@ export default function RuleAndDocumentFinderPage() {
                 {/* Search & Filters */}
                 <Card className="shadow-sm">
                     <CardContent className="p-4 space-y-3">
-                        <div className="relative">
-                            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                            <Input
-                                type="text"
-                                inputMode="text"
-                                autoComplete="on"
-                                autoCorrect="on"
-                                spellCheck={true}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search keywords inside PDFs, GR number, or title (e.g., medical, HRA, pension, LTC)..."
-                                className="pl-9 pr-9 h-10"
-                            />
-                            {searchQuery && (
-                                <button
-                                    onClick={() => setSearchQuery("")}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                            )}
-                        </div>
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                (document.activeElement as HTMLElement | null)?.blur();
+                            }}
+                            className="flex gap-2"
+                        >
+                            <div className="relative flex-1">
+                                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <Input
+                                    type="text"
+                                    inputMode="text"
+                                    autoComplete="on"
+                                    autoCorrect="on"
+                                    spellCheck={true}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search keywords inside PDFs, GR number, or title..."
+                                    className="pl-9 pr-9 h-10"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery("")}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                )}
+                            </div>
+                            <Button
+                                type="submit"
+                                className="bg-blue-600 hover:bg-blue-700 text-white h-10 px-4 gap-1.5 shrink-0 font-semibold"
+                            >
+                                <Search className="w-4 h-4" />
+                                Search
+                            </Button>
+                        </form>
 
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap gap-1.5">
