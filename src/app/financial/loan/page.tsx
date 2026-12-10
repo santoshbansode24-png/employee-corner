@@ -47,9 +47,9 @@ export default function LoanPage() {
     const [scheduleView, setScheduleView] = useState<'yearly' | 'monthly12' | 'all'>('yearly');
 
     // Eligibility State
-    const [eligInput, setEligInput] = useState({ income: '85000', existingEMI: '12000', rate: '8.5', tenure: '20' });
+    const [eligInput, setEligInput] = useState({ income: '85000', rate: '8.5', tenure: '20' });
     const [eligResult, setEligResult] = useState<EligibilityResult | null>(() => {
-        return calculateLoanEligibility(85000, 12000, 8.5, 20);
+        return calculateLoanEligibility(85000, 0, 8.5, 20);
     });
 
     const recalculateEMI = (
@@ -116,7 +116,7 @@ export default function LoanPage() {
         if (e) e.preventDefault();
         const res = calculateLoanEligibility(
             parseFloat(eligInput.income) || 0,
-            parseFloat(eligInput.existingEMI) || 0,
+            0,
             parseFloat(eligInput.rate) || 0,
             parseFloat(eligInput.tenure) || 0
         );
@@ -129,10 +129,10 @@ export default function LoanPage() {
         recalculateEMI(next, prepayments);
     };
 
-    const loadEligPreset = (inc: string, ex: string, r: string, t: string) => {
-        const next = { income: inc, existingEMI: ex, rate: r, tenure: t };
+    const loadEligPreset = (inc: string, r: string, t: string) => {
+        const next = { income: inc, rate: r, tenure: t };
         setEligInput(next);
-        setEligResult(calculateLoanEligibility(parseFloat(inc), parseFloat(ex), parseFloat(r), parseFloat(t)));
+        setEligResult(calculateLoanEligibility(parseFloat(inc), 0, parseFloat(r), parseFloat(t)));
     };
 
     const yearlySchedule = React.useMemo(() => {
@@ -472,7 +472,7 @@ export default function LoanPage() {
                             <Card className="lg:col-span-1 shadow-lg border-emerald-50">
                                 <CardHeader className="bg-emerald-50/70 font-bold border-b border-emerald-100 py-4 flex flex-row items-center justify-between">
                                     <CardTitle className="text-base text-emerald-950 font-bold">Eligibility Criteria</CardTitle>
-                                    <Button variant="ghost" size="sm" onClick={() => loadEligPreset('85000', '12000', '8.5', '20')} className="h-7 text-xs text-emerald-700 hover:bg-emerald-100 px-2">
+                                    <Button variant="ghost" size="sm" onClick={() => loadEligPreset('85000', '8.5', '20')} className="h-7 text-xs text-emerald-700 hover:bg-emerald-100 px-2">
                                         <Sparkles size={12} className="mr-1 text-amber-500" /> Sample Profile
                                     </Button>
                                 </CardHeader>
@@ -481,11 +481,6 @@ export default function LoanPage() {
                                         <div className="space-y-2">
                                             <Label className="text-slate-700 font-semibold text-sm">Monthly Net Income (₹)</Label>
                                             <Input name="income" type="number" value={eligInput.income} onChange={handleEligChange} placeholder="Ex: 85000" className="bg-gray-50 text-base font-semibold" required />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label className="text-slate-700 font-semibold text-sm">Existing Monthly EMIs (₹)</Label>
-                                            <Input name="existingEMI" type="number" value={eligInput.existingEMI} onChange={handleEligChange} placeholder="0" className="bg-gray-50 text-base" />
-                                            <p className="text-xs text-gray-500">Existing loans reduce your repayment headroom</p>
                                         </div>
                                         <div className="space-y-2">
                                             <Label className="text-slate-700 font-semibold text-sm">Expected Interest Rate (%)</Label>
@@ -524,8 +519,7 @@ export default function LoanPage() {
                                             <Card className="bg-white p-5 shadow-sm border border-gray-200 divide-y divide-gray-100 text-sm">
                                                 {[
                                                     { label: "Net Monthly Income", val: eligResult.monthlyIncome },
-                                                    { label: "Existing Ongoing EMIs", val: eligResult.existingEMI },
-                                                    { label: "Available Disposable Income", val: eligResult.monthlyIncome - eligResult.existingEMI }
+                                                    { label: "Max Monthly Installment (60% DSR)", val: Math.round(eligResult.maxEMI) }
                                                 ].map((item, i) => (
                                                     <div key={i} className="flex justify-between items-center py-2">
                                                         <span className="text-gray-600 font-medium">{item.label}</span>
