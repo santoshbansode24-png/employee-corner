@@ -85,41 +85,63 @@ export async function extractPdfPages(
     return outDoc.save();
 }
 
+const STOP_WORDS = new Set([
+    "how", "much", "many", "what", "when", "where", "which", "who", "why",
+    "is", "are", "was", "were", "the", "a", "an", "in", "on", "at", "for",
+    "of", "to", "from", "by", "with", "and", "or", "can", "i", "me", "my",
+    "tell", "show", "find", "give", "please", "rule", "rules",
+]);
+
 /**
- * Searches extracted page texts for a query string and returns matching pages with snippets.
+ * Searches extracted page texts for a query string (supports natural questions)
+ * and returns matching pages ranked by keyword hits with snippets.
  */
 export function searchPdfPages(pages: PdfPageText[], rawQuery: string): PageSearchMatch[] {
     const query = rawQuery.trim().toLowerCase();
     if (!query) return [];
 
-    const terms = query.split(/\s+/).filter(Boolean);
-    const matches: PageSearchMatch[] = [];
+    const allWords = query.split(/\s+/).filter(Boolean);
+    const meaningfulTerms = allWords.filter((w) => w.length > 1 && !STOP_WORDS.has(w));
+    const terms = meaningfulTerms.length > 0 ? meaningfulTerms : allWords;
+
+    const scored: { match: PageSearchMatch; score: number }[] = [];
 
     for (const page of pages) {
         const text = page.text || "";
         const lower = text.toLowerCase();
 
-        // Match if full phrase or all terms appear on the page
-        const allTermsFound = terms.every((t) => lower.includes(t));
-        if (!allTermsFound) continue;
+        let hitCount = 0;
+        let firstIdx = -1;
 
-        let idx = lower.indexOf(query);
-        if (idx === -1) {
-            idx = lower.indexOf(terms[0]);
+        for (const t of terms) {
+            const idx = lower.indexOf(t);
+            if (idx !== -1) {
+                hitCount++;
+                if (firstIdx === -1 || idx < firstIdx) {
+                    firstIdx = idx;
+                }
+            }
         }
 
-        const start = Math.max(0, idx - 80);
-        const end = Math.min(text.length, idx + 180);
+        if (hitCount === 0) continue;
+
+        const exactPhraseBoost = lower.includes(query) ? 100 : 0;
+        const start = Math.max(0, firstIdx - 80);
+        const end = Math.min(text.length, firstIdx + 180);
         const prefix = start > 0 ? "..." : "";
         const suffix = end < text.length ? "..." : "";
 
-        matches.push({
-            pageNumber: page.pageNumber,
-            snippet: `${prefix}${text.slice(start, end)}${suffix}`,
+        scored.push({
+            score: exactPhraseBoost + hitCount,
+            match: {
+                pageNumber: page.pageNumber,
+                snippet: `${prefix}${text.slice(start, end)}${suffix}`,
+            },
         });
     }
 
-    return matches;
+    scored.sort((a, b) => b.score - a.score || a.match.pageNumber - b.match.pageNumber);
+    return scored.map((s) => s.match);
 }
 
 export function formatFileSize(bytes: number): string {

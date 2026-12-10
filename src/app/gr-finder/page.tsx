@@ -109,7 +109,6 @@ function HighlightedSnippet({ text, query }: { text: string; query: string }) {
 
 export default function RuleAndDocumentFinderPage() {
     const [officialDocs, setOfficialDocs] = useState<OfficialRuleDoc[]>([]);
-    const [officialConfigured, setOfficialConfigured] = useState(true);
     const [deviceDocs, setDeviceDocs] = useState<DevicePdfSummary[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -142,7 +141,6 @@ export default function RuleAndDocumentFinderPage() {
                     .catch(() => ({ configured: false, documents: [] })),
             ]);
             setDeviceDocs(localList);
-            setOfficialConfigured(Boolean(officialRes.configured));
             if (Array.isArray(officialRes.documents)) {
                 setOfficialDocs(officialRes.documents);
             }
@@ -194,13 +192,9 @@ export default function RuleAndDocumentFinderPage() {
         return Array.from(set);
     }, [unifiedDocs]);
 
-    const totalDeviceBytes = useMemo(
-        () => deviceDocs.reduce((sum, d) => sum + (d.fileSize || 0), 0),
-        [deviceDocs]
-    );
-
     const filteredResults = useMemo(() => {
         const q = debouncedQuery.trim().toLowerCase();
+        const terms = q.split(/\s+/).filter((w) => w.length > 1);
         return unifiedDocs
             .filter((doc) => {
                 if (activeTab !== "all" && doc.source !== activeTab) return false;
@@ -209,12 +203,13 @@ export default function RuleAndDocumentFinderPage() {
             })
             .map((doc) => {
                 const matches: PageSearchMatch[] = q ? searchPdfPages(doc.pages, q) : [];
+                const metaHaystack = `${doc.title} ${doc.category} ${doc.fileName} ${
+                    doc.source === "official" ? doc.grNumber || "" : ""
+                }`.toLowerCase();
                 const metaMatch =
                     !q ||
-                    doc.title.toLowerCase().includes(q) ||
-                    doc.category.toLowerCase().includes(q) ||
-                    doc.fileName.toLowerCase().includes(q) ||
-                    (doc.source === "official" && doc.grNumber?.toLowerCase().includes(q));
+                    metaHaystack.includes(q) ||
+                    (terms.length > 0 && terms.some((t) => metaHaystack.includes(t)));
 
                 return { doc, matches, metaMatch };
             })
@@ -471,7 +466,7 @@ export default function RuleAndDocumentFinderPage() {
                             ) : (
                                 <FileUp className="w-4 h-4" />
                             )}
-                            Add PDF to My Device
+                            Upload My PDF (स्वतःची PDF जोडा)
                         </Button>
                     </div>
                 </div>
@@ -564,7 +559,7 @@ export default function RuleAndDocumentFinderPage() {
                                     className="gap-1.5"
                                 >
                                     <Globe className="w-3.5 h-3.5" />
-                                    Official Rules ({officialDocs.length})
+                                    Official GRs ({officialDocs.length})
                                 </Button>
                                 <Button
                                     variant={activeTab === "device" ? "default" : "outline"}
@@ -573,7 +568,7 @@ export default function RuleAndDocumentFinderPage() {
                                     className="gap-1.5"
                                 >
                                     <HardDrive className="w-3.5 h-3.5" />
-                                    My Device PDFs ({deviceDocs.length})
+                                    My PDFs ({deviceDocs.length})
                                 </Button>
                             </div>
 
@@ -605,32 +600,6 @@ export default function RuleAndDocumentFinderPage() {
                     </CardContent>
                 </Card>
 
-                {/* Privacy & Info Banner */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-900 flex items-start gap-2.5">
-                        <HardDrive className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                        <div>
-                            <span className="font-semibold">My Device PDFs (100% Private):</span> PDFs you add are
-                            saved only inside this device&apos;s browser storage (IndexedDB). They are never sent to our
-                            server.
-                            {deviceDocs.length > 0 && (
-                                <span className="block mt-1 font-medium text-emerald-800">
-                                    Stored on device: {deviceDocs.length} file{deviceDocs.length > 1 ? "s" : ""} ({formatFileSize(totalDeviceBytes)})
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                    <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-indigo-900 flex items-start gap-2.5">
-                        <Globe className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
-                        <div>
-                            <span className="font-semibold">Official Rules (Admin Library):</span>{" "}
-                            {officialConfigured
-                                ? "Shared government rules & GRs published by Admin for all users."
-                                : "Official cloud library is awaiting Supabase setup by Admin."}
-                        </div>
-                    </div>
-                </div>
-
                 {/* Results List */}
                 {loading ? (
                     <Card>
@@ -647,8 +616,7 @@ export default function RuleAndDocumentFinderPage() {
                                 {searchQuery ? "No matching documents or pages found." : "No PDFs added yet."}
                             </p>
                             <p className="text-xs text-slate-500">
-                                Click &quot;Add PDF to My Device&quot; above to upload your personal PDFs (up to 50 MB),
-                                or ask Admin to publish official GRs.
+                                Tap &quot;Upload My PDF&quot; above to upload your own PDF (max 50 MB) and search inside it.
                             </p>
                         </CardContent>
                     </Card>
