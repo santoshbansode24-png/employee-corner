@@ -119,6 +119,143 @@ export const calculateFDLogic = (formData: FDFormData): FDResult => {
     };
 };
 
+export interface LoanPrepayment {
+    id: string;
+    date: string; // YYYY-MM-DD
+    amount: number;
+}
+
+export interface AdvancedEMIRow {
+    month: number;
+    dateLabel: string;
+    emi: number;
+    principal: number;
+    interest: number;
+    prepayment: number;
+    balance: number;
+}
+
+export interface AdvancedEMIResult {
+    emi: number;
+    loanAmount: number;
+    originalMonths: number;
+    actualMonths: number;
+    monthsSaved: number;
+    originalTotalInterest: number;
+    totalInterest: number;
+    interestSaved: number;
+    totalPrepayment: number;
+    totalPayment: number;
+    originalClosureLabel: string;
+    actualClosureLabel: string;
+    schedule: AdvancedEMIRow[];
+}
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function parseYearMonth(dateStr: string): { year: number; month: number } {
+    const parts = (dateStr || '').split('-').map(Number);
+    if (parts.length >= 2 && parts[0] > 1900 && parts[1] >= 1 && parts[1] <= 12) {
+        return { year: parts[0], month: parts[1] };
+    }
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+}
+
+function formatOffsetMonth(startYear: number, startMonth: number, offsetMonths: number): string {
+    const zeroBased = (startYear * 12 + (startMonth - 1)) + offsetMonths;
+    const yr = Math.floor(zeroBased / 12);
+    const mo = ((zeroBased % 12) + 12) % 12;
+    return `${MONTH_NAMES[mo]} ${yr}`;
+}
+
+export const calculateAdvancedEMILogic = (
+    P: number,
+    r_annual: number,
+    tenureYears: number,
+    tenureMonths: number,
+    startDateStr: string,
+    prepayments: LoanPrepayment[] = []
+): AdvancedEMIResult => {
+    const n = Math.max(1, Math.round(tenureYears * 12 + tenureMonths));
+    const r = r_annual / 100 / 12;
+    const { year: startYear, month: startMonth } = parseYearMonth(startDateStr);
+
+    const emi =
+        P <= 0
+            ? 0
+            : r === 0
+                ? P / n
+                : (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+
+    const originalTotalPayment = emi * n;
+    const originalTotalInterest = Math.max(0, originalTotalPayment - P);
+    const originalClosureLabel = formatOffsetMonth(startYear, startMonth, n - 1);
+
+    // Group prepayments by 1-based installment month index
+    const prepMap = new Map<number, number>();
+    for (const prep of prepayments) {
+        const amt = Number(prep.amount) || 0;
+        if (amt <= 0 || !prep.date) continue;
+        const { year: py, month: pm } = parseYearMonth(prep.date);
+        const monthIdx = Math.max(1, (py - startYear) * 12 + (pm - startMonth) + 1);
+        prepMap.set(monthIdx, (prepMap.get(monthIdx) || 0) + amt);
+    }
+
+    let balance = Math.max(0, P);
+    let totalInterest = 0;
+    let totalPrepayment = 0;
+    let totalEmiPaid = 0;
+    const schedule: AdvancedEMIRow[] = [];
+
+    for (let month = 1; month <= n && balance > 0.01; month++) {
+        const interestPayment = balance * r;
+        const regularPrincipal = Math.min(balance, Math.max(0, emi - interestPayment));
+        const actualEmi = regularPrincipal + interestPayment;
+        let nextBalance = Math.max(0, balance - regularPrincipal);
+
+        const scheduledPrep = prepMap.get(month) || 0;
+        const actualPrep = Math.min(nextBalance, scheduledPrep);
+        nextBalance = Math.max(0, nextBalance - actualPrep);
+
+        totalInterest += interestPayment;
+        totalPrepayment += actualPrep;
+        totalEmiPaid += actualEmi;
+
+        schedule.push({
+            month,
+            dateLabel: formatOffsetMonth(startYear, startMonth, month - 1),
+            emi: actualEmi,
+            principal: regularPrincipal,
+            interest: interestPayment,
+            prepayment: actualPrep,
+            balance: nextBalance,
+        });
+
+        balance = nextBalance;
+    }
+
+    const actualMonths = schedule.length;
+    const actualClosureLabel =
+        actualMonths > 0 ? schedule[actualMonths - 1].dateLabel : originalClosureLabel;
+
+    return {
+        emi,
+        loanAmount: P,
+        originalMonths: n,
+        actualMonths,
+        monthsSaved: Math.max(0, n - actualMonths),
+        originalTotalInterest,
+        totalInterest,
+        interestSaved: Math.max(0, originalTotalInterest - totalInterest),
+        totalPrepayment,
+        totalPayment: totalEmiPaid + totalPrepayment,
+        originalClosureLabel,
+        actualClosureLabel,
+        schedule,
+    };
+};
+
 export interface EMIRow {
     month: number;
     emi: number;
