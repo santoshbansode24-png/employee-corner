@@ -512,6 +512,12 @@ export default function RuleAndDocumentFinderPage() {
                         <div className="relative">
                             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <Input
+                                type="text"
+                                inputMode="text"
+                                autoComplete="on"
+                                autoCorrect="on"
+                                spellCheck={true}
+                                enterKeyHint="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search keywords inside PDFs, GR number, or title (e.g., medical, HRA, pension, LTC)..."
