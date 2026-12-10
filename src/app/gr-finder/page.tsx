@@ -517,7 +517,6 @@ export default function RuleAndDocumentFinderPage() {
                                 autoComplete="on"
                                 autoCorrect="on"
                                 spellCheck={true}
-                                enterKeyHint="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search keywords inside PDFs, GR number, or title (e.g., medical, HRA, pension, LTC)..."
