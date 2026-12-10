@@ -243,10 +243,19 @@ export default function RuleAndDocumentFinderPage() {
         setUploadingDevice(true);
         setUploadProgress("Reading PDF on your device...");
         try {
-            const buffer = await file.arrayBuffer();
-            const { pageCount, pages } = await extractPdfTextByPage(buffer, (cur, total) => {
-                setUploadProgress(`Indexing text: page ${cur} of ${total}...`);
-            });
+            let pageCount = 1;
+            let pages: PdfPageText[] = [];
+            let textSkipped = false;
+            try {
+                const buffer = await file.arrayBuffer();
+                const extracted = await extractPdfTextByPage(buffer, (cur, total) => {
+                    setUploadProgress(`Indexing text: page ${cur} of ${total}...`);
+                });
+                pageCount = extracted.pageCount;
+                pages = extracted.pages;
+            } catch {
+                textSkipped = true;
+            }
 
             const id =
                 typeof crypto !== "undefined" && crypto.randomUUID
@@ -268,7 +277,9 @@ export default function RuleAndDocumentFinderPage() {
 
             setNotice({
                 type: "success",
-                text: `"${title}" (${pageCount} pages) saved privately on your device!`,
+                text: textSkipped
+                    ? `"${title}" saved on your device (text indexing skipped for this PDF; you can still open & download it).`
+                    : `"${title}" (${pageCount} pages) saved privately on your device!`,
             });
             const updated = await listDevicePdfs();
             setDeviceDocs(updated);

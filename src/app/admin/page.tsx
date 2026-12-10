@@ -186,10 +186,18 @@ export default function AdminPortalPage() {
 
         try {
             setUploadStage("Extracting PDF text for search...");
-            const buffer = await selectedFile.arrayBuffer();
-            const { pageCount, pages } = await extractPdfTextByPage(buffer, (cur, total) => {
-                setUploadStage(`Extracting text: page ${cur} of ${total}...`);
-            });
+            let pageCount = 1;
+            let pages: { pageNumber: number; text: string }[] = [];
+            try {
+                const buffer = await selectedFile.arrayBuffer();
+                const extracted = await extractPdfTextByPage(buffer, (cur, total) => {
+                    setUploadStage(`Extracting text: page ${cur} of ${total}...`);
+                });
+                pageCount = extracted.pageCount;
+                pages = extracted.pages;
+            } catch {
+                setUploadStage("Text indexing skipped for this PDF; continuing upload...");
+            }
 
             setUploadStage("Requesting secure upload link...");
             const signRes = await fetch("/api/admin/documents/upload-url", {
@@ -207,16 +215,23 @@ export default function AdminPortalPage() {
             }
 
             setUploadStage(`Uploading ${formatFileSize(selectedFile.size)} to Supabase Storage...`);
+            const uploadFormData = new FormData();
+            uploadFormData.append("cacheControl", "3600");
+            uploadFormData.append("", selectedFile);
+
             const putRes = await fetch(signData.signedUrl, {
                 method: "PUT",
                 headers: {
-                    "Content-Type": "application/pdf",
+                    "x-upsert": "true",
                 },
-                body: selectedFile,
+                body: uploadFormData,
             });
 
             if (!putRes.ok) {
-                throw new Error("Direct upload to Supabase Storage failed. Check bucket permissions.");
+                const errText = await putRes.text().catch(() => "");
+                throw new Error(
+                    `Supabase Storage upload failed (${putRes.status})${errText ? `: ${errText}` : ". Check bucket & SQL setup."}`
+                );
             }
 
             setUploadStage("Saving document index to database...");
