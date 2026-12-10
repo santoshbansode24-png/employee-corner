@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useDebounce } from "use-debounce";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -20,12 +21,14 @@ import {
     HardDrive,
     Globe,
     Scissors,
+    RefreshCw,
     X,
 } from "lucide-react";
 import {
     extractPdfPages,
     extractPdfTextByPage,
     formatFileSize,
+    hasSelectableText,
     MAX_PDF_SIZE_BYTES,
     searchPdfPages,
     type PageSearchMatch,
@@ -80,6 +83,30 @@ type UnifiedDoc =
           createdAt: string;
       };
 
+function HighlightedSnippet({ text, query }: { text: string; query: string }) {
+    const terms = query
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (terms.length === 0) return <>{text}</>;
+    const regex = new RegExp(`(${terms.join("|")})`, "gi");
+    const parts = text.split(regex);
+    return (
+        <>
+            {parts.map((part, idx) =>
+                idx % 2 === 1 ? (
+                    <mark key={idx} className="bg-yellow-200 text-slate-900 rounded px-0.5 font-semibold">
+                        {part}
+                    </mark>
+                ) : (
+                    <React.Fragment key={idx}>{part}</React.Fragment>
+                )
+            )}
+        </>
+    );
+}
+
 export default function RuleAndDocumentFinderPage() {
     const [officialDocs, setOfficialDocs] = useState<OfficialRuleDoc[]>([]);
     const [officialConfigured, setOfficialConfigured] = useState(true);
@@ -88,6 +115,7 @@ export default function RuleAndDocumentFinderPage() {
 
     const [activeTab, setActiveTab] = useState<"all" | "official" | "device">("all");
     const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedQuery] = useDebounce(searchQuery, 180);
     const [selectedCategory, setSelectedCategory] = useState("All");
 
     // Device PDF Upload state
@@ -166,8 +194,13 @@ export default function RuleAndDocumentFinderPage() {
         return Array.from(set);
     }, [unifiedDocs]);
 
+    const totalDeviceBytes = useMemo(
+        () => deviceDocs.reduce((sum, d) => sum + (d.fileSize || 0), 0),
+        [deviceDocs]
+    );
+
     const filteredResults = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
+        const q = debouncedQuery.trim().toLowerCase();
         return unifiedDocs
             .filter((doc) => {
                 if (activeTab !== "all" && doc.source !== activeTab) return false;
@@ -186,7 +219,7 @@ export default function RuleAndDocumentFinderPage() {
                 return { doc, matches, metaMatch };
             })
             .filter((item) => !q || item.metaMatch || item.matches.length > 0);
-    }, [unifiedDocs, activeTab, selectedCategory, searchQuery]);
+    }, [unifiedDocs, activeTab, selectedCategory, debouncedQuery]);
 
     const handleDeviceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -454,17 +487,30 @@ export default function RuleAndDocumentFinderPage() {
                                 </Button>
                             </div>
 
-                            <select
-                                value={selectedCategory}
-                                onChange={(e) => setSelectedCategory(e.target.value)}
-                                className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs"
-                            >
-                                {categories.map((cat) => (
-                                    <option key={cat} value={cat}>
-                                        Category: {cat}
-                                    </option>
-                                ))}
-                            </select>
+                            <div className="flex items-center gap-2">
+                                <select
+                                    value={selectedCategory}
+                                    onChange={(e) => setSelectedCategory(e.target.value)}
+                                    className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+                                >
+                                    {categories.map((cat) => (
+                                        <option key={cat} value={cat}>
+                                            Category: {cat}
+                                        </option>
+                                    ))}
+                                </select>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={loadAllDocuments}
+                                    disabled={loading}
+                                    className="h-8 px-2.5 text-xs gap-1"
+                                    title="Refresh documents"
+                                >
+                                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                                    Refresh
+                                </Button>
+                            </div>
                         </div>
                     </CardContent>
                 </Card>
@@ -477,6 +523,11 @@ export default function RuleAndDocumentFinderPage() {
                             <span className="font-semibold">My Device PDFs (100% Private):</span> PDFs you add are
                             saved only inside this device&apos;s browser storage (IndexedDB). They are never sent to our
                             server.
+                            {deviceDocs.length > 0 && (
+                                <span className="block mt-1 font-medium text-emerald-800">
+                                    Stored on device: {deviceDocs.length} file{deviceDocs.length > 1 ? "s" : ""} ({formatFileSize(totalDeviceBytes)})
+                                </span>
+                            )}
                         </div>
                     </div>
                     <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-indigo-900 flex items-start gap-2.5">
@@ -536,6 +587,11 @@ export default function RuleAndDocumentFinderPage() {
                                                         GR: {doc.grNumber}
                                                     </span>
                                                 )}
+                                                {!hasSelectableText(doc.pages) && (
+                                                    <span className="text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">
+                                                        Scanned PDF (Title/GR search)
+                                                    </span>
+                                                )}
                                             </div>
                                             <h2 className="text-base font-bold text-slate-900">{doc.title}</h2>
                                             <p className="text-xs text-slate-500">
@@ -591,7 +647,9 @@ export default function RuleAndDocumentFinderPage() {
                                                         <span className="font-bold text-amber-800 mr-2">
                                                             Page {m.pageNumber}:
                                                         </span>
-                                                        <span className="text-slate-700">{m.snippet}</span>
+                                                        <span className="text-slate-700">
+                                                            <HighlightedSnippet text={m.snippet} query={debouncedQuery} />
+                                                        </span>
                                                     </button>
                                                 ))}
                                                 {matches.length > 3 && (
@@ -718,7 +776,7 @@ export default function RuleAndDocumentFinderPage() {
                                     </div>
 
                                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed min-h-[180px] max-h-[320px] overflow-y-auto">
-                                        {currentInspectText}
+                                        <HighlightedSnippet text={currentInspectText} query={debouncedQuery} />
                                     </div>
                                 </div>
                             </div>

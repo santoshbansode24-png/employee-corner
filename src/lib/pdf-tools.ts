@@ -40,12 +40,22 @@ export async function extractPdfTextByPage(
             .trim();
 
         pages.push({ pageNumber: i, text });
+        page.cleanup();
         if (onProgress) onProgress(i, totalPages);
+
+        // Yield to UI thread every 8 pages so mobile WebView stays responsive on large 50MB PDFs
+        if (i % 8 === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
     }
 
     await pdf.cleanup();
     await loadingTask.destroy();
     return { pageCount: totalPages, pages };
+}
+
+export function hasSelectableText(pages: PdfPageText[]): boolean {
+    return pages.some((p) => p.text && p.text.trim().length > 0);
 }
 
 /**
