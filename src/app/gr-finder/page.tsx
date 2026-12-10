@@ -307,6 +307,64 @@ export default function RuleAndDocumentFinderPage() {
         setTimeout(() => URL.revokeObjectURL(url), 60000);
     };
 
+    const handleDownloadFullPdf = async (doc: UnifiedDoc) => {
+        try {
+            let blob: Blob;
+            if (doc.source === "official") {
+                const res = await fetch(doc.publicUrl);
+                if (!res.ok) throw new Error("Could not download PDF file.");
+                blob = await res.blob();
+            } else {
+                const localBlob = await getDevicePdfBlob(doc.id);
+                if (!localBlob) throw new Error("PDF file not found in device storage.");
+                blob = localBlob;
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = doc.fileName || `${doc.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } catch (err) {
+            setNotice({
+                type: "error",
+                text: err instanceof Error ? err.message : "Failed to download PDF.",
+            });
+        }
+    };
+
+    const handleDownloadSinglePage = async (doc: UnifiedDoc, pageNumber: number) => {
+        try {
+            let sourceBuffer: ArrayBuffer;
+            if (doc.source === "device") {
+                const blob = await getDevicePdfBlob(doc.id);
+                if (!blob) throw new Error("Local PDF not found.");
+                sourceBuffer = await blob.arrayBuffer();
+            } else {
+                const res = await fetch(doc.publicUrl);
+                if (!res.ok) throw new Error("Could not download PDF page.");
+                sourceBuffer = await res.arrayBuffer();
+            }
+            const outBytes = await extractPdfPages(sourceBuffer, pageNumber, pageNumber);
+            const blob = new Blob([new Uint8Array(outBytes)], { type: "application/pdf" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${doc.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}_Page_${pageNumber}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } catch (err) {
+            setNotice({
+                type: "error",
+                text: err instanceof Error ? err.message : "Failed to download page.",
+            });
+        }
+    };
+
     const openInspector = (doc: UnifiedDoc, initialPage = 1) => {
         setInspectDoc(doc);
         setInspectPage(initialPage);
@@ -610,6 +668,15 @@ export default function RuleAndDocumentFinderPage() {
                                                 Extract / Text
                                             </Button>
                                             <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => handleDownloadFullPdf(doc)}
+                                                className="gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                            >
+                                                <Download className="w-3.5 h-3.5" />
+                                                Download
+                                            </Button>
+                                            <Button
                                                 variant="default"
                                                 size="sm"
                                                 onClick={() => handleOpenPdf(doc)}
@@ -633,24 +700,52 @@ export default function RuleAndDocumentFinderPage() {
                                     </div>
 
                                     {matches.length > 0 && (
-                                        <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3 space-y-2">
-                                            <div className="text-xs font-semibold text-amber-900">
-                                                Matched on {matches.length} page{matches.length > 1 ? "s" : ""}:
+                                        <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3 space-y-2.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                <div className="font-semibold text-amber-900">
+                                                    Matched on {matches.length} page{matches.length > 1 ? "s" : ""} (Page No:{" "}
+                                                    {matches
+                                                        .slice(0, 6)
+                                                        .map((m) => m.pageNumber)
+                                                        .join(", ")}
+                                                    {matches.length > 6 ? "..." : ""})
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDownloadFullPdf(doc)}
+                                                    className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 underline font-semibold"
+                                                >
+                                                    <Download className="w-3.5 h-3.5" />
+                                                    Download File ({doc.fileName})
+                                                </button>
                                             </div>
                                             <div className="space-y-1.5">
                                                 {matches.slice(0, 3).map((m) => (
-                                                    <button
+                                                    <div
                                                         key={m.pageNumber}
-                                                        onClick={() => openInspector(doc, m.pageNumber)}
-                                                        className="w-full text-left text-xs bg-white hover:bg-amber-50 border border-amber-100 rounded p-2 transition-colors"
+                                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-amber-100 rounded p-2"
                                                     >
-                                                        <span className="font-bold text-amber-800 mr-2">
-                                                            Page {m.pageNumber}:
-                                                        </span>
-                                                        <span className="text-slate-700">
-                                                            <HighlightedSnippet text={m.snippet} query={debouncedQuery} />
-                                                        </span>
-                                                    </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openInspector(doc, m.pageNumber)}
+                                                            className="flex-1 text-left text-xs hover:text-blue-900 transition-colors"
+                                                        >
+                                                            <span className="inline-block font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded mr-2">
+                                                                Page {m.pageNumber}
+                                                            </span>
+                                                            <span className="text-slate-700">
+                                                                <HighlightedSnippet text={m.snippet} query={debouncedQuery} />
+                                                            </span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDownloadSinglePage(doc, m.pageNumber)}
+                                                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded px-2 py-1 shrink-0"
+                                                        >
+                                                            <Download className="w-3 h-3" />
+                                                            Download Page {m.pageNumber}
+                                                        </button>
+                                                    </div>
                                                 ))}
                                                 {matches.length > 3 && (
                                                     <p className="text-[11px] text-amber-800">
