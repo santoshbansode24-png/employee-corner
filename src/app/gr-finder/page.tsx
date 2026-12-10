@@ -375,10 +375,10 @@ export default function RuleAndDocumentFinderPage() {
                         </div>
                         <div>
                             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-                                Rules &amp; Document Finder
+                                नियमकोश (NiyamKosh)
                             </h1>
                             <p className="text-xs sm:text-sm text-slate-500">
-                                Search Official GRs &amp; keep your own PDFs privately on this device (Max 50 MB)
+                                सर्व शासन निर्णय (GR) शोधा व तुमचे खाजगी PDF सुरक्षित ठेवा (Max 50 MB)
                             </p>
                         </div>
                     </div>

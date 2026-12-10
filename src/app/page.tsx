@@ -79,14 +79,14 @@ const ALL_TOOLS: ToolItem[] = [
         glow: "shadow-[0_8px_20px_-6px_rgba(245,158,11,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(245,158,11,0.4)]"
     },
     {
-        name: "Rule & Document Finder",
+        name: "नियमकोश (NiyamKosh)",
         path: "/gr-finder",
         icon: BookOpenCheck,
-        badge: "AI Search",
+        badge: "★ मुख्य फीचर",
         iconBg: "bg-gradient-to-br from-indigo-500 via-blue-600 to-violet-600 shadow-indigo-500/40",
-        cardBg: "bg-gradient-to-br from-indigo-100/90 via-blue-50 to-violet-100/90 border-indigo-200/90",
-        badgeStyle: "bg-white/85 text-indigo-700 border-indigo-200/80",
-        glow: "shadow-[0_8px_20px_-6px_rgba(99,102,241,0.28)] hover:shadow-[0_12px_26px_-6px_rgba(99,102,241,0.4)]"
+        cardBg: "bg-gradient-to-br from-indigo-100/90 via-blue-50 to-violet-100/90 border-indigo-300",
+        badgeStyle: "bg-indigo-600 text-white border-indigo-700 shadow-xs",
+        glow: "shadow-[0_8px_20px_-6px_rgba(99,102,241,0.35)] hover:shadow-[0_12px_26px_-6px_rgba(99,102,241,0.48)]"
     },
     {
         name: "SIP Calculator",
