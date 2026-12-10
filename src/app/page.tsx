@@ -153,11 +153,10 @@ export default function Dashboard() {
                                 <Link
                                     key={tool.path}
                                     href={tool.path}
-                                    prefetch={false}
-                                    className="group block h-full cursor-pointer"
+                                    className="group block h-full cursor-pointer touch-manipulation select-none"
                                 >
                                     <Card
-                                        className={`h-full border ${tool.cardBg} ${tool.glow} transition-transform duration-200 hover:-translate-y-0.5 rounded-2xl overflow-hidden relative`}
+                                        className={`h-full border ${tool.cardBg} ${tool.glow} transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.97] rounded-2xl overflow-hidden relative`}
                                     >
                                         {/* Glossy glass highlight */}
                                         <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/65 via-white/20 to-transparent pointer-events-none" />
