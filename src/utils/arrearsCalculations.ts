@@ -104,7 +104,11 @@ export const getMaharashtra6thCPCDARate = (month: number, year: number) => {
     return rate;
 };
 
-export const getMaharashtra6thCPCHRARate = (category: string) => {
+export const getMaharashtra6thCPCHRARate = (category: string, month?: number, year?: number) => {
+    if (month && year) {
+        const dateStr = `${year}-${String(month).padStart(2, '0')}-01`;
+        if (dateStr >= '2006-01-01' && dateStr < '2009-07-01') return 0;
+    }
     if (category === 'X') return 30;
     if (category === 'Y') return 20;
     return 10;
@@ -548,6 +552,12 @@ export const calculateArrearsLogic = (params: any) => {
             daRate: number,
             isSide6thCPC: boolean
         ) => {
+            // No HRA from 01/01/2006 up to 01/07/2009 (Jan 2006 - Jun 2009)
+            const monthDateStr = `${year}-${String(month).padStart(2, '0')}-01`;
+            if (monthDateStr >= '2006-01-01' && monthDateStr < '2009-07-01') {
+                return { hraRate: 0, hraAmt: 0 };
+            }
+
             let effectiveCity = basicInfo.cityCategory || 'Z';
             const rawAmount = hraEntries?.[0]?.amount;
             const isCityStr = rawAmount === 'X' || rawAmount === 'Y' || rawAmount === 'Z';
@@ -566,7 +576,7 @@ export const calculateArrearsLogic = (params: any) => {
                 hraRate = userHraNum;
             } else if (toggles.autoHRAMaharashtra || isCityStr || Boolean(activePromo?.hraCity)) {
                 hraRate = isSide6thCPC
-                    ? getMaharashtra6thCPCHRARate(effectiveCity)
+                    ? getMaharashtra6thCPCHRARate(effectiveCity, month, year)
                     : getMaharashtraHRARate(month, year, effectiveCity, daRate);
             }
 
