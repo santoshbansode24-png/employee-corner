@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 
 interface ConfigurationProps {
-    autoDAMaharashtra: boolean;
-    autoHRAMaharashtra: boolean;
+    autoDAMaharashtra?: boolean;
+    autoHRAMaharashtra?: boolean;
     onToggleChange: (key: string, value: boolean) => void;
     category: string;
     cityCategory: string;
@@ -26,8 +26,6 @@ interface ConfigurationProps {
 }
 
 const ConfigurationCard: React.FC<ConfigurationProps> = ({ 
-    autoDAMaharashtra,
-    autoHRAMaharashtra,
     onToggleChange,
     category,
     cityCategory,
@@ -52,38 +50,6 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
             </CardHeader>
             <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
 
-                <div className="flex flex-col space-y-2">
-                    <Label className="text-gray-600 font-semibold">Auto-DA (Maharashtra)</Label>
-                    <div className="flex items-center space-x-3 bg-gray-50 border border-gray-200 p-2 rounded-md h-10 w-full">
-                        <input 
-                            type="checkbox" 
-                            id="autoDA"
-                            className="w-4 h-4 text-purple-600 focus:ring-purple-500 rounded cursor-pointer" 
-                            checked={autoDAMaharashtra} 
-                            onChange={e => onToggleChange('autoDAMaharashtra', e.target.checked)} 
-                        />
-                        <label htmlFor="autoDA" className="text-sm font-medium leading-none cursor-pointer">
-                            Auto-DA {autoDAMaharashtra ? 'ON (Active)' : 'OFF (Manual)'}
-                        </label>
-                    </div>
-                </div>
-
-                <div className="flex flex-col space-y-2">
-                    <Label className="text-gray-600 font-semibold">Auto-HRA (Maharashtra)</Label>
-                    <div className="flex items-center space-x-3 bg-gray-50 border border-gray-200 p-2 rounded-md h-10 w-full">
-                        <input 
-                            type="checkbox" 
-                            id="autoHRA"
-                            className="w-4 h-4 text-pink-600 focus:ring-pink-500 rounded cursor-pointer" 
-                            checked={autoHRAMaharashtra} 
-                            onChange={e => onToggleChange('autoHRAMaharashtra', e.target.checked)} 
-                        />
-                        <label htmlFor="autoHRA" className="text-sm font-medium leading-none cursor-pointer">
-                            Auto-HRA {autoHRAMaharashtra ? 'ON (Active)' : 'OFF (Manual)'}
-                        </label>
-                    </div>
-                </div>
-
                 <div className="space-y-2">
                     <Label className="text-gray-600 font-semibold">Pension Scheme</Label>
                     <select 
@@ -91,8 +57,8 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
                         value={category} 
                         onChange={e => updateBasicInfo('category', e.target.value)}
                     >
-                        <option value="NPS">NPS / DCPS (10% Employee + 14% Govt)</option>
-                        <option value="GPF">GPF (Old Pension Scheme)</option>
+                        <option value="NPS">NPS</option>
+                        <option value="GPF">GPF</option>
                     </select>
                 </div>
 
@@ -125,25 +91,15 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
 
                 {/* Allowance Visibility & Inclusion Switches */}
                 <div className="md:col-span-2 pt-3 border-t border-purple-100">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
-                        <Label className="text-xs font-bold text-gray-700 uppercase tracking-wider">
-                            Arrears Allowance Components (घटक समाविष्ट करा / वगळा)
-                        </Label>
-                        <span className="text-[11px] text-purple-600 font-medium">
-                            Turn OFF to exclude allowance & hide column from statement
-                        </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
                         {/* TA Switch */}
-                        <div className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                            includeTA ? 'bg-emerald-50/70 border-emerald-200' : 'bg-gray-50 border-gray-200 opacity-60'
-                        }`}>
-                            <div className="flex flex-col pr-2">
-                                <span className="text-sm font-bold text-gray-800">Transport Allowance (TA)</span>
-                                <span className="text-[11px] text-gray-500">
-                                    {includeTA ? 'Active in Statement' : 'Excluded (Column Hidden)'}
-                                </span>
-                            </div>
+                        <label
+                            htmlFor="toggleTA"
+                            className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
+                                includeTA ? 'bg-emerald-50/70 border-emerald-200' : 'bg-gray-50 border-gray-200 opacity-60'
+                            }`}
+                        >
+                            <span className="text-sm font-bold text-gray-800">TA</span>
                             <input 
                                 type="checkbox" 
                                 id="toggleTA"
@@ -151,18 +107,16 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
                                 checked={includeTA}
                                 onChange={e => onToggleChange('includeTA', e.target.checked)}
                             />
-                        </div>
+                        </label>
 
                         {/* HRA Switch */}
-                        <div className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                            includeHRA ? 'bg-pink-50/70 border-pink-200' : 'bg-gray-50 border-gray-200 opacity-60'
-                        }`}>
-                            <div className="flex flex-col pr-2">
-                                <span className="text-sm font-bold text-gray-800">House Rent (HRA)</span>
-                                <span className="text-[11px] text-gray-500">
-                                    {includeHRA ? 'Active in Statement' : 'Excluded (Column Hidden)'}
-                                </span>
-                            </div>
+                        <label
+                            htmlFor="toggleHRA"
+                            className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
+                                includeHRA ? 'bg-pink-50/70 border-pink-200' : 'bg-gray-50 border-gray-200 opacity-60'
+                            }`}
+                        >
+                            <span className="text-sm font-bold text-gray-800">HRA</span>
                             <input 
                                 type="checkbox" 
                                 id="toggleHRA"
@@ -170,18 +124,16 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
                                 checked={includeHRA}
                                 onChange={e => onToggleChange('includeHRA', e.target.checked)}
                             />
-                        </div>
+                        </label>
 
                         {/* DA Switch */}
-                        <div className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                            includeDA ? 'bg-purple-50/70 border-purple-200' : 'bg-gray-50 border-gray-200 opacity-60'
-                        }`}>
-                            <div className="flex flex-col pr-2">
-                                <span className="text-sm font-bold text-gray-800">Dearness (DA)</span>
-                                <span className="text-[11px] text-gray-500">
-                                    {includeDA ? 'Active in Statement' : 'Excluded (Column Hidden)'}
-                                </span>
-                            </div>
+                        <label
+                            htmlFor="toggleDA"
+                            className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
+                                includeDA ? 'bg-purple-50/70 border-purple-200' : 'bg-gray-50 border-gray-200 opacity-60'
+                            }`}
+                        >
+                            <span className="text-sm font-bold text-gray-800">DA</span>
                             <input 
                                 type="checkbox" 
                                 id="toggleDA"
@@ -189,7 +141,7 @@ const ConfigurationCard: React.FC<ConfigurationProps> = ({
                                 checked={includeDA}
                                 onChange={e => onToggleChange('includeDA', e.target.checked)}
                             />
-                        </div>
+                        </label>
                     </div>
                 </div>
 
