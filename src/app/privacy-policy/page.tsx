@@ -4,7 +4,7 @@ import { ShieldCheck, ArrowLeft } from "lucide-react";
 
 export const metadata = {
     title: "Privacy Policy | Employee Corner 2.0",
-    description: "Privacy Policy for Employee Corner 2.0 (Smart Toolkit) website and Android application.",
+    description: "Privacy Policy for Employee Corner 2.0 website and Android application.",
 };
 
 export default function PrivacyPolicyPage() {

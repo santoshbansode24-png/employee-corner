@@ -18,7 +18,7 @@ export default function AboutPage() {
                         </div>
                         <div>
                             <h1 className="text-2xl font-extrabold text-slate-800">About Employee Corner 2.0</h1>
-                            <p className="text-xs text-slate-500">Smart Toolkit for Government Employees &amp; Pensioners</p>
+                            <p className="text-xs text-slate-500">Maharashtra Government Employees &amp; Pensioners Utility Suite</p>
                         </div>
                     </div>
                     <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:underline">

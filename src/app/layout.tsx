@@ -19,8 +19,21 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Smart Toolkit | Employee Corner 2.0",
-  description: "Next.js 16 Accelerated Financial Tools",
+  title: {
+    default: "Employee Corner – 7th CPC Payslip, Arrears, Pension & Medical Bill Calculator",
+    template: "%s | Employee Corner",
+  },
+  description:
+    "Free Maharashtra Government Employee Corner toolkit for 7th CPC Payslip PDF, Arrears Statement, Pension & Commutation, Medical Reimbursement Form C/D, Pay Scale Matrix, and Rule Finder. 100% Free & private — calculations run in your browser.",
+  keywords: [
+    "Maharashtra government payslip calculator PDF",
+    "7th pay arrears statement calculator",
+    "7th CPC pay matrix Maharashtra",
+    "pension commutation gratuity calculator",
+    "medical reimbursement Form C D calculator",
+    "Maharashtra civil services rules finder",
+    "Employee Corner",
+  ],
   ...(process.env.NEXT_PUBLIC_ADSENSE_CLIENT
     ? { other: { "google-adsense-account": process.env.NEXT_PUBLIC_ADSENSE_CLIENT } }
     : {}),

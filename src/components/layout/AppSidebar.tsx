@@ -78,8 +78,8 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
             {/* Tablet Header / Hamburger (hidden on mobile where bottom nav is used) */}
             <div className="hidden md:flex lg:hidden items-center justify-between p-4 bg-white border-b border-gray-200 sticky top-0 z-30">
                 <Link href="/" className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold">SM</div>
-                    <span className="font-bold text-gray-900 text-lg tracking-tight">Smart Toolkit</span>
+                    <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold">EC</div>
+                    <span className="font-bold text-gray-900 text-lg tracking-tight">Employee Corner</span>
                 </Link>
                 <Button variant="ghost" size="icon" onClick={() => setIsOpen(!isOpen)} className="text-gray-600">
                     {isOpen ? <X size={24} /> : <Menu size={24} />}
@@ -100,12 +100,12 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
                 ${isOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 overflow-y-auto`}
             >
                 <div className="p-6 border-b border-gray-50 hidden lg:flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-md shadow-blue-500/20 flex items-center justify-center text-white font-bold text-xl">
-                        SM
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-md shadow-blue-500/20 flex items-center justify-center text-white font-bold text-lg">
+                        EC
                     </div>
                     <div>
-                        <h1 className="font-bold text-gray-900 leading-tight">Smart Toolkit</h1>
-                        <p className="text-xs text-blue-600 font-medium">Employee Corner 2.0</p>
+                        <h1 className="font-bold text-gray-900 leading-tight">Employee Corner</h1>
+                        <p className="text-xs text-blue-600 font-medium">Maharashtra Govt Tools</p>
                     </div>
                 </div>
 
@@ -148,9 +148,9 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
                 </div>
 
                 <div className="p-4 border-t border-gray-100">
-                    <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-xl p-4 border border-blue-100/50">
-                        <p className="text-xs text-blue-800 font-semibold mb-1">Modernized Edition</p>
-                        <p className="text-[10px] text-blue-600/80">Next.js 16 • React 19 • Tailwind 4</p>
+                    <div className="bg-gradient-to-br from-emerald-50 to-blue-50 rounded-xl p-4 border border-emerald-100/70">
+                        <p className="text-xs text-emerald-800 font-semibold mb-1">100% Free &amp; Private</p>
+                        <p className="text-[11px] text-slate-600 leading-snug">Instant PDF in your browser • Your salary data never leaves your device</p>
                     </div>
                 </div>
             </aside>

@@ -135,9 +135,14 @@ export default function Dashboard() {
                                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/20 border border-white/35 flex items-center justify-center text-white shadow-inner shrink-0">
                                     <Sparkles size={18} strokeWidth={2.2} />
                                 </div>
-                                <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
-                                    Employee Corner
-                                </h1>
+                                <div>
+                                    <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
+                                        Employee Corner
+                                    </h1>
+                                    <p className="text-[11px] sm:text-xs text-blue-100 font-medium">
+                                        100% Free • Instant Client-Side PDF Generation • Your Data Never Leaves Your Device
+                                    </p>
+                                </div>
                             </div>
                             <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/20 text-white border border-white/30 shrink-0">
                                 2.0
@@ -184,6 +189,47 @@ export default function Dashboard() {
                             );
                         })}
                     </div>
+
+                    {/* Employee Guide & FAQ Section (Helpful Content for Users & SEO) */}
+                    <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-7 space-y-5">
+                        <div className="space-y-1">
+                            <h2 className="text-base sm:text-lg font-extrabold text-slate-800">
+                                Built for Maharashtra Government Employees &amp; Pensioners
+                            </h2>
+                            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                Calculate accurate 7th Pay Commission salaries, multi-year Due vs. Drawn arrears statements,
+                                retirement pension &amp; commutation benefits, and medical reimbursement Form C/D claims in seconds.
+                                Every calculation runs directly in your browser—no login required and your personal salary figures are never stored on any server.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-4 space-y-1">
+                                <h3 className="text-sm font-bold text-slate-800">Is my salary data safe and private?</h3>
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                    Yes. All Payslip, Arrears, Pension, and Medical Bill calculations and PDF downloads are generated locally inside your browser. Your data never leaves your device.
+                                </p>
+                            </div>
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-4 space-y-1">
+                                <h3 className="text-sm font-bold text-slate-800">Does Arrears support 6th &amp; 7th Pay DA/HRA rules?</h3>
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                    Yes. Maharashtra DA rates and X/Y/Z city HRA slabs are applied automatically by month, including promotion overrides, increment pause, and instant A3 PDF export.
+                                </p>
+                            </div>
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-4 space-y-1">
+                                <h3 className="text-sm font-bold text-slate-800">What is NiyamKosh (Rule &amp; Document Finder)?</h3>
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                    Upload your service rulebooks or important PDFs and ask questions in Marathi or English to get exact answers with page numbers and 1-click PDF downloads.
+                                </p>
+                            </div>
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-4 space-y-1">
+                                <h3 className="text-sm font-bold text-slate-800">Is this an official Maharashtra Government portal?</h3>
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                    No. Employee Corner is an independent, free calculation utility. Always verify final figures with your DDO, Treasury, or official Government Resolutions (GRs).
+                                </p>
+                            </div>
+                        </div>
+                    </section>
 
                 </div>
             </div>
