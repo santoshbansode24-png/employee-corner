@@ -15,6 +15,7 @@ import {
     BookOpenCheck
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { TargetedOffers } from "@/components/ads/TargetedOffers";
 
 interface ToolItem {
     name: string;
@@ -189,6 +190,9 @@ export default function Dashboard() {
                             );
                         })}
                     </div>
+
+                    {/* Targeted Partner Resources (renders when configured) */}
+                    <TargetedOffers context="home" />
 
                     {/* Employee Guide & FAQ Section (Helpful Content for Users & SEO) */}
                     <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-7 space-y-5">

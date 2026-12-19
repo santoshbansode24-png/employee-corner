@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { TargetedOffers } from "@/components/ads/TargetedOffers";
 import { Building, Wallet, CheckCircle2, AlertCircle, Sparkles, Layers, Plus, Trash2, CalendarCheck2 } from "lucide-react";
 import {
     calculateAdvancedEMILogic,
@@ -543,6 +544,7 @@ export default function LoanPage() {
                         </div>
                     </TabsContent>
                 </Tabs>
+                <TargetedOffers context="financial" className="mt-6" />
             </div>
         </div>
     );

@@ -8,6 +8,7 @@ import ConfigurationCard from '@/components/Arrears/ConfigurationCard';
 import DueDrawnCard from '@/components/Arrears/DueDrawnCard';
 import ArrearsPreviewSection from '@/components/Arrears/ArrearsPreviewSection';
 import ArrearsPDFDownloadButton from '@/components/Arrears/ArrearsPDFDownloadButton';
+import { TargetedOffers } from '@/components/ads/TargetedOffers';
 import { Landmark, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -326,6 +327,8 @@ export default function ArrearsPage() {
                         toggles={debouncedCalcInput.toggles}
                     />
                 </div>
+
+                <TargetedOffers context="arrears" />
 
             </div>
         </div>

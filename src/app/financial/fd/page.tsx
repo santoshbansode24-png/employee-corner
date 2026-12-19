@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Landmark, TrendingUp, Info, Sparkles, ShieldCheck } from "lucide-react";
 import { calculateFDLogic, FDResult, FDFormData } from '@/utils/financeCalculations';
+import { TargetedOffers } from '@/components/ads/TargetedOffers';
 
 export default function FDPage() {
     const [formData, setFormData] = useState<FDFormData>({
@@ -250,6 +251,7 @@ export default function FDPage() {
                         )}
                     </div>
                 </div>
+                <TargetedOffers context="financial" className="mt-6" />
             </div>
         </div>
     );

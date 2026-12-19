@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Landmark, Download, FileText, Sparkles, ShieldCheck, HeartHandshake, Coins, Clock, Loader2 } from "lucide-react";
 import { calculatePensionLogic, PensionResult } from '@/utils/pensionCalculations';
+import { TargetedOffers } from '@/components/ads/TargetedOffers';
 import { getMaharashtraDARate } from '@/utils/arrearsCalculations';
 
 const formatINR = (val: number) => {
@@ -478,6 +479,7 @@ export default function PensionPage() {
                         </div>
                     )}
                 </div>
+                <TargetedOffers context="pension" className="mt-6" />
             </div>
         </div>
     );

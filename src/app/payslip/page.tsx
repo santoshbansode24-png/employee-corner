@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { CITIES, calculatePayslipLogic } from '@/utils/payslipCalculations';
 import { getMaharashtraDARate } from '@/utils/arrearsCalculations';
 import PayslipResults from '@/components/Payslip/PayslipResults';
+import { TargetedOffers } from '@/components/ads/TargetedOffers';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -432,6 +433,8 @@ export default function PayslipPage() {
 
                 {/* Payslip Results & PDF Download */}
                 <PayslipResults result={result} />
+
+                <TargetedOffers context="salary" />
             </div>
         </div>
     );

@@ -7,6 +7,7 @@ import { DateInput } from '@/components/ui/date-input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { TargetedOffers } from '@/components/ads/TargetedOffers';
 import { 
     FileImage, Plus, Trash2, Download, ArrowRight, ArrowLeft, 
     Activity, HeartPulse, Receipt, Sparkles, Loader2, Printer, 
@@ -1383,6 +1384,7 @@ export default function MedicalPage() {
                         </div>
                     </TabsContent>
                 </Tabs>
+                <TargetedOffers context="medical" className="mt-6" />
             </div>
         </div>
     );

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Coins, TrendingUp, Sparkles, PieChart, ArrowUpRight } from "lucide-react";
 import { calculateSIPLogic, SIPResult } from '@/utils/financeCalculations';
+import { TargetedOffers } from '@/components/ads/TargetedOffers';
 
 export default function SIPPage() {
     const [formData, setFormData] = useState({
@@ -269,6 +270,7 @@ export default function SIPPage() {
                         </div>
                     )}
                 </div>
+                <TargetedOffers context="financial" className="mt-6" />
             </div>
         </div>
     );
