@@ -15,7 +15,7 @@ interface AdBannerProps {
 }
 
 export function AdBanner({ slot, className = "" }: AdBannerProps) {
-    const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+    const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "ca-pub-5109644101654434";
     const adSlot = slot || process.env.NEXT_PUBLIC_ADSENSE_SLOT;
 
     const isNative = typeof window !== "undefined" && Capacitor.isNativePlatform();

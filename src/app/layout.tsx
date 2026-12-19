@@ -18,6 +18,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "ca-pub-5109644101654434";
+
 export const metadata: Metadata = {
   title: {
     default: "Smart Toolkit | Employee Corner 2.0 — 7th CPC Payslip, Arrears & Pension Calculators",
@@ -35,9 +37,9 @@ export const metadata: Metadata = {
     "government employee toolkit",
     "SIP FD EMI calculator",
   ],
-  ...(process.env.NEXT_PUBLIC_ADSENSE_CLIENT
-    ? { other: { "google-adsense-account": process.env.NEXT_PUBLIC_ADSENSE_CLIENT } }
-    : {}),
+  other: {
+    "google-adsense-account": ADSENSE_CLIENT,
+  },
 };
 
 export const viewport: Viewport = {
@@ -51,7 +53,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+  const adsenseClient = ADSENSE_CLIENT;
 
   return (
     <html lang="en">
