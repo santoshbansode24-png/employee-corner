@@ -28,10 +28,13 @@ export default function DisclaimerPage() {
 
                 <div className="space-y-5 text-sm sm:text-base text-slate-700 leading-relaxed">
                     <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-medium">
-                        <strong>Non-Government Affiliation Notice:</strong> Employee Corner 2.0 is an independent,
-                        unofficial utility toolkit created to assist employees with calculations. It is{" "}
-                        <strong>NOT</strong> affiliated with, endorsed by, or operated by the Government of Maharashtra,
-                        the Finance Department, Sevaarth Mahakosh, or any Directorate of Accounts &amp; Treasuries.
+                        <strong>Disclaimer:</strong> Smart Toolkit (employeecorner.veeruapp.in) provides free online
+                        calculators and PDF tools for informational and estimation purposes only. It is an independent
+                        utility and is{" "}
+                        <strong>NOT</strong> affiliated with, endorsed by, or an official portal of any government
+                        department or agency. While we strive for accuracy, please verify all pay, arrears, pension,
+                        medical bill, and financial calculations with your official DDO, payroll office, or financial
+                        advisor before submission.
                     </div>
 
                     <section className="space-y-2">

@@ -37,16 +37,21 @@ export default function PrivacyPolicyPage() {
                     </p>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-slate-900">1. Local Calculation &amp; Data Handling</h2>
+                        <h2 className="text-lg font-bold text-slate-900">1. Local Processing &amp; Data Collection</h2>
                         <p>
-                            All salary, arrears, pay scale, pension, SIP, FD, and loan calculations are performed{" "}
-                            <strong>locally in your browser or device</strong>. We do not require account registration, and we
-                            do not sell, rent, or store your personal salary or employee details on our servers.
+                            <strong>Local Processing:</strong> All salary, pension, medical bill, and financial
+                            calculations—including PDF generation—are processed{" "}
+                            <strong>locally in your browser</strong>. We do not store, save, or transmit your personal
+                            or financial inputs to our servers.
                         </p>
                         <p>
-                            When you generate a Medical Reimbursement PDF/DOCX or use the GR &amp; Rule Finder, the submitted
-                            form inputs or search queries are processed in-memory solely to generate your requested document
-                            or answer and are not retained as personal user profiles.
+                            <strong>Data Collection:</strong> We do not require account registration or collect
+                            personally identifiable information (PII). Basic, anonymized usage or technical data may be
+                            collected by our hosting provider for performance and security.
+                        </p>
+                        <p>
+                            <strong>Third-Party Links &amp; Changes:</strong> We may update this policy periodically.
+                            Continued use of the site implies acceptance of the latest version.
                         </p>
                     </section>
 

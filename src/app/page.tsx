@@ -136,11 +136,11 @@ export default function Dashboard() {
                                     <Sparkles size={18} strokeWidth={2.2} />
                                 </div>
                                 <div>
-                                    <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
-                                        Employee Corner
+                                    <h1 className="text-base sm:text-xl font-black tracking-tight text-white drop-shadow-xs">
+                                        Welcome to the Faster, Smoother Employee Corner 2.0
                                     </h1>
-                                    <p className="text-[11px] sm:text-xs text-blue-100 font-medium">
-                                        100% Free • Instant Client-Side PDF Generation • Your Data Never Leaves Your Device
+                                    <p className="text-[11px] sm:text-xs text-blue-100 font-medium leading-snug">
+                                        Instant calculations, seamless PDF payslips, and zero wait times—right in your browser. Everything works faster and more reliably than ever, with no lag or errors.
                                     </p>
                                 </div>
                             </div>

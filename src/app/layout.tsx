@@ -20,19 +20,20 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Employee Corner – 7th CPC Payslip, Arrears, Pension & Medical Bill Calculator",
-    template: "%s | Employee Corner",
+    default: "Smart Toolkit | Employee Corner 2.0 — 7th CPC Payslip, Arrears & Pension Calculators",
+    template: "%s | Employee Corner 2.0",
   },
   description:
-    "Free Maharashtra Government Employee Corner toolkit for 7th CPC Payslip PDF, Arrears Statement, Pension & Commutation, Medical Reimbursement Form C/D, Pay Scale Matrix, and Rule Finder. 100% Free & private — calculations run in your browser.",
+    "Free, instant calculators for government employees. Generate PDF payslips, arrears statements, 7th CPC pay matrix lookups, pension/DCRG estimates, medical reimbursement bills, plus SIP, FD, and Loan EMI tools—fast and private in your browser.",
   keywords: [
-    "Maharashtra government payslip calculator PDF",
-    "7th pay arrears statement calculator",
-    "7th CPC pay matrix Maharashtra",
-    "pension commutation gratuity calculator",
-    "medical reimbursement Form C D calculator",
-    "Maharashtra civil services rules finder",
-    "Employee Corner",
+    "7th CPC payslip calculator",
+    "arrears statement",
+    "pension calculator",
+    "DCRG calculator",
+    "pay scale viewer",
+    "medical reimbursement form C D",
+    "government employee toolkit",
+    "SIP FD EMI calculator",
   ],
   ...(process.env.NEXT_PUBLIC_ADSENSE_CLIENT
     ? { other: { "google-adsense-account": process.env.NEXT_PUBLIC_ADSENSE_CLIENT } }
