@@ -136,14 +136,9 @@ export default function Dashboard() {
                                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/20 border border-white/35 flex items-center justify-center text-white shadow-inner shrink-0">
                                     <Sparkles size={18} strokeWidth={2.2} />
                                 </div>
-                                <div>
-                                    <h1 className="text-base sm:text-xl font-black tracking-tight text-white drop-shadow-xs">
-                                        Welcome to the Faster, Smoother Employee Corner 2.0
-                                    </h1>
-                                    <p className="text-[11px] sm:text-xs text-blue-100 font-medium leading-snug">
-                                        Instant calculations, seamless PDF payslips, and zero wait times—right in your browser. Everything works faster and more reliably than ever, with no lag or errors.
-                                    </p>
-                                </div>
+                                <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
+                                    Employee Corner
+                                </h1>
                             </div>
                             <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/20 text-white border border-white/30 shrink-0">
                                 2.0
