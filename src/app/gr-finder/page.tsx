@@ -129,6 +129,7 @@ export default function RuleAndDocumentFinderPage() {
     const [uploadingDevice, setUploadingDevice] = useState(false);
     const [uploadProgress, setUploadProgress] = useState("");
     const [ocrRunningId, setOcrRunningId] = useState<string | null>(null);
+    const [lastUploadedId, setLastUploadedId] = useState<string | null>(null);
     const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -203,32 +204,37 @@ export default function RuleAndDocumentFinderPage() {
 
     const filteredResults = useMemo(() => {
         const q = effectiveQuery.trim().toLowerCase();
+        const scopedDocs = unifiedDocs.filter((doc) => {
+            if (activeTab !== "all" && doc.source !== activeTab) return false;
+            if (selectedCategory !== "All" && doc.category !== selectedCategory) return false;
+            return true;
+        });
+
+        // When not searching, only show the last PDF uploaded in this session (if any)
+        if (!q) {
+            if (!lastUploadedId) return [];
+            const lastDoc = scopedDocs.find((d) => d.id === lastUploadedId);
+            return lastDoc ? [{ doc: lastDoc, matches: [] as PageSearchMatch[], metaMatch: true }] : [];
+        }
+
         const terms = q.split(/\s+/).filter((w) => w.length > 1);
-        const items = unifiedDocs
-            .filter((doc) => {
-                if (activeTab !== "all" && doc.source !== activeTab) return false;
-                if (selectedCategory !== "All" && doc.category !== selectedCategory) return false;
-                return true;
-            })
+        const items = scopedDocs
             .map((doc) => {
-                const matches: PageSearchMatch[] = q ? searchPdfPages(doc.pages, q) : [];
+                const matches: PageSearchMatch[] = searchPdfPages(doc.pages, q);
                 const metaHaystack = `${doc.title} ${doc.category} ${doc.fileName} ${
                     doc.source === "official" ? doc.grNumber || "" : ""
                 }`.toLowerCase();
                 const metaMatch =
-                    !q ||
                     metaHaystack.includes(q) ||
                     (terms.length > 0 && terms.some((t) => metaHaystack.includes(t)));
 
                 return { doc, matches, metaMatch };
             })
-            .filter((item) => !q || item.metaMatch || item.matches.length > 0);
+            .filter((item) => item.metaMatch || item.matches.length > 0);
 
-        if (q) {
-            items.sort((a, b) => b.matches.length - a.matches.length);
-        }
+        items.sort((a, b) => b.matches.length - a.matches.length);
         return items;
-    }, [unifiedDocs, activeTab, selectedCategory, effectiveQuery]);
+    }, [unifiedDocs, activeTab, selectedCategory, effectiveQuery, lastUploadedId]);
 
     const handleDeviceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -310,7 +316,8 @@ export default function RuleAndDocumentFinderPage() {
             });
             const updated = await listDevicePdfs();
             setDeviceDocs(updated);
-            setActiveTab("device");
+            setLastUploadedId(id);
+            setActiveTab("all");
         } catch (err) {
             setNotice({
                 type: "error",
@@ -723,196 +730,217 @@ export default function RuleAndDocumentFinderPage() {
                     </div>
                 )}
 
-                {/* Results Grid */}
+                {/* Results List (Only last uploaded PDF or matching search results) */}
                 {loading ? (
                     <Card>
-                        <CardContent className="p-10 flex items-center justify-center gap-2 text-slate-500 text-sm">
+                        <CardContent className="p-8 flex items-center justify-center gap-2 text-slate-500 text-sm">
                             <Loader2 className="w-5 h-5 animate-spin" />
                             Loading documents...
                         </CardContent>
                     </Card>
                 ) : filteredResults.length === 0 ? (
                     <Card className="border-dashed border-2 border-slate-200 bg-white">
-                        <CardContent className="p-10 text-center space-y-3">
-                            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-                                <FileText className="w-6 h-6" />
+                        <CardContent className="p-8 text-center space-y-2.5">
+                            <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                                <Search className="w-5 h-5" />
                             </div>
-                            <div className="space-y-1">
-                                <p className="text-sm font-bold text-slate-800">
-                                    {searchQuery ? "No matching documents or pages found." : "No PDFs in your library yet"}
-                                </p>
-                                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                                    {searchQuery
-                                        ? "Try a shorter keyword or clear the search box."
-                                        : "Click Upload My PDF to add any Maharashtra GR or service rulebook (up to 50 MB) and search inside it."}
-                                </p>
-                            </div>
-                            {!searchQuery && (
-                                <Button
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={uploadingDevice}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                                    size="sm"
-                                >
-                                    <FileUp className="w-4 h-4" />
-                                    Upload My PDF
-                                </Button>
+                            {effectiveQuery.trim() ? (
+                                <>
+                                    <p className="text-sm font-bold text-slate-800">
+                                        No matching PDFs found for &quot;{effectiveQuery.trim()}&quot;.
+                                    </p>
+                                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                                        Try 1–3 short keywords (e.g. &quot;GIS&quot;, &quot;composite&quot;, &quot;leave&quot;, &quot;pension&quot;).
+                                    </p>
+                                </>
+                            ) : unifiedDocs.length > 0 ? (
+                                <>
+                                    <p className="text-sm font-bold text-slate-800">
+                                        {unifiedDocs.length} PDF{unifiedDocs.length === 1 ? "" : "s"} ready to search
+                                    </p>
+                                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                                        Type your question or keyword above and click <strong>Search</strong> — matching PDFs and page numbers will appear here for download.
+                                    </p>
+                                </>
+                            ) : (
+                                <>
+                                    <p className="text-sm font-bold text-slate-800">No PDFs in your library yet</p>
+                                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                                        Click <strong>Upload My PDF</strong> to add any Maharashtra GR or rulebook (up to 50 MB), then search inside it.
+                                    </p>
+                                    <Button
+                                        onClick={() => fileInputRef.current?.click()}
+                                        disabled={uploadingDevice}
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 mt-1"
+                                        size="sm"
+                                    >
+                                        <FileUp className="w-4 h-4" />
+                                        Upload My PDF
+                                    </Button>
+                                </>
                             )}
                         </CardContent>
                     </Card>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="space-y-3">
+                        {!effectiveQuery.trim() && lastUploadedId && (
+                            <p className="text-xs font-semibold text-slate-500 px-1">
+                                Last Uploaded PDF:
+                            </p>
+                        )}
                         {filteredResults.map(({ doc, matches }) => (
                             <Card
                                 key={`${doc.source}-${doc.id}`}
-                                className="flex flex-col justify-between shadow-sm border-slate-200/90 hover:border-blue-300 hover:shadow-md transition-all bg-white rounded-2xl overflow-hidden"
+                                className="shadow-sm border-slate-200/90 hover:border-blue-300 transition-colors bg-white rounded-xl"
                             >
-                                <CardContent className="p-4 flex flex-col justify-between h-full gap-4">
-                                    <div className="space-y-2.5">
-                                        {/* Badges */}
-                                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                            <span
-                                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                                    doc.source === "device"
-                                                        ? "bg-emerald-100 text-emerald-800"
-                                                        : "bg-indigo-100 text-indigo-800"
-                                                }`}
-                                            >
-                                                {doc.source === "device" ? "My Device" : "Official GR"}
-                                            </span>
-                                            <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                                                {doc.category}
-                                            </span>
-                                        </div>
-
-                                        {/* Title & Meta */}
+                                <CardContent className="p-4 space-y-3">
+                                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                                         <div className="space-y-1">
-                                            <h2 className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2">
-                                                {doc.title}
-                                            </h2>
-                                            <p className="text-[11px] text-slate-500 truncate" title={doc.fileName}>
-                                                {doc.fileName}
-                                            </p>
-                                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                                                <span>{doc.pageCount} pages</span>
-                                                <span>•</span>
-                                                <span>{formatFileSize(doc.fileSize)}</span>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span
+                                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                                                        doc.source === "device"
+                                                            ? "bg-emerald-100 text-emerald-800"
+                                                            : "bg-indigo-100 text-indigo-800"
+                                                    }`}
+                                                >
+                                                    {doc.source === "device" ? "My Device" : "Official GR"}
+                                                </span>
+                                                <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                                                    {doc.category}
+                                                </span>
                                                 {doc.source === "official" && doc.grNumber && (
-                                                    <>
-                                                        <span>•</span>
-                                                        <span className="font-semibold text-slate-700">GR: {doc.grNumber}</span>
-                                                    </>
+                                                    <span className="text-[11px] text-slate-600 font-medium">
+                                                        GR: {doc.grNumber}
+                                                    </span>
+                                                )}
+                                                {needsOcr(doc.pages) && (
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <span className="text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">
+                                                            Scanned / Legacy Font PDF
+                                                        </span>
+                                                        {doc.source === "device" && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRunOcrOnDoc(doc)}
+                                                                disabled={ocrRunningId === doc.id}
+                                                                className="inline-flex items-center gap-1 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-0.5 rounded cursor-pointer disabled:opacity-60"
+                                                            >
+                                                                {ocrRunningId === doc.id ? (
+                                                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                                                ) : (
+                                                                    <ScanText className="w-3 h-3" />
+                                                                )}
+                                                                {ocrRunningId === doc.id ? "Scanning..." : "Run OCR"}
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 )}
                                             </div>
-                                            {needsOcr(doc.pages) && (
-                                                <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                                    <span className="inline-block text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">
-                                                        Scanned / Legacy Font PDF
-                                                    </span>
-                                                    {doc.source === "device" && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRunOcrOnDoc(doc)}
-                                                            disabled={ocrRunningId === doc.id}
-                                                            className="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-0.5 rounded cursor-pointer disabled:opacity-60"
-                                                        >
-                                                            {ocrRunningId === doc.id ? (
-                                                                <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                                                            ) : (
-                                                                <ScanText className="w-2.5 h-2.5" />
-                                                            )}
-                                                            {ocrRunningId === doc.id ? "Scanning..." : "Run OCR"}
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
+                                            <h2 className="text-base font-bold text-slate-900">{doc.title}</h2>
+                                            <p className="text-xs text-slate-500">
+                                                {doc.fileName} • {doc.pageCount} pages • {formatFileSize(doc.fileSize)}
+                                            </p>
                                         </div>
 
-                                        {/* Matched Pages Preview */}
-                                        {matches.length > 0 && (
-                                            <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 space-y-2">
-                                                <div className="text-[11px] font-bold text-amber-900">
-                                                    Matched on {matches.length} page{matches.length > 1 ? "s" : ""}
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    {matches.slice(0, 2).map((m) => (
-                                                        <div
-                                                            key={m.pageNumber}
-                                                            className="bg-white border border-amber-100 rounded-lg p-2 space-y-1"
-                                                        >
-                                                            <div className="flex items-center justify-between gap-2">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => openInspector(doc, m.pageNumber)}
-                                                                    className="text-[11px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded hover:bg-amber-200"
-                                                                >
-                                                                    Page {m.pageNumber}
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleDownloadSinglePage(doc, m.pageNumber)}
-                                                                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5"
-                                                                >
-                                                                    <Download className="w-2.5 h-2.5" />
-                                                                    PDF
-                                                                </button>
-                                                            </div>
-                                                            <p className="text-[11px] text-slate-700 line-clamp-2 leading-snug">
-                                                                <HighlightedSnippet text={m.snippet} query={effectiveQuery} />
-                                                            </p>
-                                                        </div>
-                                                    ))}
-                                                    {matches.length > 2 && (
-                                                        <p className="text-[10px] text-amber-800 font-medium">
-                                                            + {matches.length - 2} more pages (click Extract to view all)
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
+                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => openInspector(doc, matches[0]?.pageNumber || 1)}
+                                                className="gap-1.5"
+                                            >
+                                                <Scissors className="w-3.5 h-3.5" />
+                                                Extract / Text
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => handleDownloadFullPdf(doc)}
+                                                className="gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                            >
+                                                <Download className="w-3.5 h-3.5" />
+                                                Download
+                                            </Button>
+                                            <Button
+                                                variant="default"
+                                                size="sm"
+                                                onClick={() => handleOpenPdf(doc)}
+                                                className="gap-1.5"
+                                            >
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                                Open PDF
+                                            </Button>
+                                            {doc.source === "device" && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => handleDeleteDeviceDoc(doc.id, doc.title)}
+                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 px-2"
+                                                    title="Delete from device"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
 
-                                    {/* Card Action Footer */}
-                                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => openInspector(doc, matches[0]?.pageNumber || 1)}
-                                            className="flex-1 h-8 text-xs gap-1 px-2"
-                                        >
-                                            <Scissors className="w-3.5 h-3.5" />
-                                            Extract
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => handleDownloadFullPdf(doc)}
-                                            className="h-8 text-xs gap-1 px-2.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
-                                            title="Download Full PDF"
-                                        >
-                                            <Download className="w-3.5 h-3.5" />
-                                        </Button>
-                                        <Button
-                                            variant="default"
-                                            size="sm"
-                                            onClick={() => handleOpenPdf(doc)}
-                                            className="flex-1 h-8 text-xs gap-1 px-2"
-                                        >
-                                            <ExternalLink className="w-3.5 h-3.5" />
-                                            Open
-                                        </Button>
-                                        {doc.source === "device" && (
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => handleDeleteDeviceDoc(doc.id, doc.title)}
-                                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 shrink-0"
-                                                title="Delete from device"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </Button>
-                                        )}
-                                    </div>
+                                    {matches.length > 0 && (
+                                        <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3 space-y-2.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                <div className="font-semibold text-amber-900">
+                                                    Matched on {matches.length} page{matches.length > 1 ? "s" : ""} (Page No:{" "}
+                                                    {matches
+                                                        .slice(0, 6)
+                                                        .map((m) => m.pageNumber)
+                                                        .join(", ")}
+                                                    {matches.length > 6 ? "..." : ""})
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDownloadFullPdf(doc)}
+                                                    className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 underline font-semibold"
+                                                >
+                                                    <Download className="w-3.5 h-3.5" />
+                                                    Download File ({doc.fileName})
+                                                </button>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                {matches.slice(0, 3).map((m) => (
+                                                    <div
+                                                        key={m.pageNumber}
+                                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-amber-100 rounded p-2"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openInspector(doc, m.pageNumber)}
+                                                            className="flex-1 text-left text-xs hover:text-blue-900 transition-colors"
+                                                        >
+                                                            <span className="inline-block font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded mr-2">
+                                                                Page {m.pageNumber}
+                                                            </span>
+                                                            <span className="text-slate-700">
+                                                                <HighlightedSnippet text={m.snippet} query={effectiveQuery} />
+                                                            </span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDownloadSinglePage(doc, m.pageNumber)}
+                                                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded px-2 py-1 shrink-0"
+                                                        >
+                                                            <Download className="w-3 h-3" />
+                                                            Download Page {m.pageNumber}
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                                {matches.length > 3 && (
+                                                    <p className="text-[11px] text-amber-800">
+                                                        + {matches.length - 3} more matching pages (click Extract / Text to browse all)
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </CardContent>
                             </Card>
                         ))}
