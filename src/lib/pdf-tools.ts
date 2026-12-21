@@ -90,6 +90,11 @@ const STOP_WORDS = new Set([
     "is", "are", "was", "were", "the", "a", "an", "in", "on", "at", "for",
     "of", "to", "from", "by", "with", "and", "or", "can", "i", "me", "my",
     "tell", "show", "find", "give", "please", "rule", "rules",
+    // Marathi question/connector stop words
+    "चे", "चा", "ची", "च्या", "ला", "ते", "का", "होते", "होतो", "होता", "होती",
+    "आहे", "आहेत", "नाही", "लगेच", "प्रमाणे", "पर्यंत", "पर्यन्त", "त्याचे",
+    "त्याची", "त्याचा", "त्यांच्या", "याचे", "याची", "असल्यास", "झाल्यास",
+    "तर", "आणि", "व", "किंवा", "मध्ये", "वर", "साठी", "काय", "कसे", "कधी",
 ]);
 
 /**
@@ -100,7 +105,7 @@ export function searchPdfPages(pages: PdfPageText[], rawQuery: string): PageSear
     const query = rawQuery.trim().toLowerCase();
     if (!query) return [];
 
-    const allWords = query.split(/\s+/).filter(Boolean);
+    const allWords = Array.from(new Set(query.split(/\s+/).filter(Boolean)));
     const meaningfulTerms = allWords.filter((w) => w.length > 1 && !STOP_WORDS.has(w));
     const terms = meaningfulTerms.length > 0 ? meaningfulTerms : allWords;
 
@@ -132,7 +137,7 @@ export function searchPdfPages(pages: PdfPageText[], rawQuery: string): PageSear
         const suffix = end < text.length ? "..." : "";
 
         scored.push({
-            score: exactPhraseBoost + hitCount,
+            score: exactPhraseBoost + hitCount * 10,
             match: {
                 pageNumber: page.pageNumber,
                 snippet: `${prefix}${text.slice(start, end)}${suffix}`,

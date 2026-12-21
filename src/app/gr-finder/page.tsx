@@ -115,7 +115,11 @@ export default function RuleAndDocumentFinderPage() {
     const [activeTab, setActiveTab] = useState<"all" | "official" | "device">("all");
     const [searchQuery, setSearchQuery] = useState("");
     const [debouncedQuery] = useDebounce(searchQuery, 180);
+    const [submittedQuery, setSubmittedQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("All");
+    const resultsRef = useRef<HTMLDivElement>(null);
+
+    const effectiveQuery = submittedQuery || debouncedQuery;
 
     // Device PDF Upload state
     const [uploadingDevice, setUploadingDevice] = useState(false);
@@ -193,9 +197,9 @@ export default function RuleAndDocumentFinderPage() {
     }, [unifiedDocs]);
 
     const filteredResults = useMemo(() => {
-        const q = debouncedQuery.trim().toLowerCase();
+        const q = effectiveQuery.trim().toLowerCase();
         const terms = q.split(/\s+/).filter((w) => w.length > 1);
-        return unifiedDocs
+        const items = unifiedDocs
             .filter((doc) => {
                 if (activeTab !== "all" && doc.source !== activeTab) return false;
                 if (selectedCategory !== "All" && doc.category !== selectedCategory) return false;
@@ -214,7 +218,12 @@ export default function RuleAndDocumentFinderPage() {
                 return { doc, matches, metaMatch };
             })
             .filter((item) => !q || item.metaMatch || item.matches.length > 0);
-    }, [unifiedDocs, activeTab, selectedCategory, debouncedQuery]);
+
+        if (q) {
+            items.sort((a, b) => b.matches.length - a.matches.length);
+        }
+        return items;
+    }, [unifiedDocs, activeTab, selectedCategory, effectiveQuery]);
 
     const handleDeviceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -544,7 +553,9 @@ export default function RuleAndDocumentFinderPage() {
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
+                                setSubmittedQuery(searchQuery);
                                 (document.activeElement as HTMLElement | null)?.blur();
+                                resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                             }}
                             className="flex gap-2"
                         >
@@ -557,14 +568,20 @@ export default function RuleAndDocumentFinderPage() {
                                     autoCorrect="on"
                                     spellCheck={true}
                                     value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onChange={(e) => {
+                                        setSearchQuery(e.target.value);
+                                        setSubmittedQuery("");
+                                    }}
                                     placeholder="Search keywords inside PDFs, GR number, or title..."
                                     className="pl-9 pr-9 h-10"
                                 />
                                 {searchQuery && (
                                     <button
                                         type="button"
-                                        onClick={() => setSearchQuery("")}
+                                        onClick={() => {
+                                            setSearchQuery("");
+                                            setSubmittedQuery("");
+                                        }}
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                                     >
                                         <X className="w-4 h-4" />
@@ -636,6 +653,22 @@ export default function RuleAndDocumentFinderPage() {
                         </div>
                     </CardContent>
                 </Card>
+
+                {/* Search Status Summary */}
+                {effectiveQuery.trim() && !loading && (
+                    <div
+                        ref={resultsRef}
+                        className="rounded-xl bg-blue-50 border border-blue-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900"
+                    >
+                        <span className="font-semibold">
+                            Found {filteredResults.length} matching document{filteredResults.length === 1 ? "" : "s"} for{" "}
+                            <span className="underline">&quot;{effectiveQuery.trim()}&quot;</span>
+                        </span>
+                        <span className="text-blue-700">
+                            Tip: Use 1–3 short keywords (e.g. &quot;GIS composite rate&quot;) for exact results.
+                        </span>
+                    </div>
+                )}
 
                 {/* Results Grid */}
                 {loading ? (
@@ -755,7 +788,7 @@ export default function RuleAndDocumentFinderPage() {
                                                                 </button>
                                                             </div>
                                                             <p className="text-[11px] text-slate-700 line-clamp-2 leading-snug">
-                                                                <HighlightedSnippet text={m.snippet} query={debouncedQuery} />
+                                                                <HighlightedSnippet text={m.snippet} query={effectiveQuery} />
                                                             </p>
                                                         </div>
                                                     ))}
@@ -926,7 +959,7 @@ export default function RuleAndDocumentFinderPage() {
                                     </div>
 
                                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed min-h-[180px] max-h-[320px] overflow-y-auto">
-                                        <HighlightedSnippet text={currentInspectText} query={debouncedQuery} />
+                                        <HighlightedSnippet text={currentInspectText} query={effectiveQuery} />
                                     </div>
                                 </div>
                             </div>
