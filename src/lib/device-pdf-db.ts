@@ -91,6 +91,30 @@ export async function getDevicePdfBlob(id: string): Promise<Blob | null> {
     });
 }
 
+export async function updateDevicePdfPages(id: string, pages: PdfPageText[]): Promise<void> {
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const getReq = store.get(id);
+        getReq.onsuccess = () => {
+            const row = getReq.result as DevicePdfRecord | undefined;
+            if (row) {
+                row.pages = pages;
+                store.put(row);
+            }
+        };
+        tx.oncomplete = () => {
+            db.close();
+            resolve();
+        };
+        tx.onerror = () => {
+            db.close();
+            reject(tx.error || new Error("Failed to update local PDF text."));
+        };
+    });
+}
+
 export async function deleteDevicePdf(id: string): Promise<void> {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {

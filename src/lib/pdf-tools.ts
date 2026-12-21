@@ -59,6 +59,69 @@ export function hasSelectableText(pages: PdfPageText[]): boolean {
 }
 
 /**
+ * Returns true if the PDF is either scanned (no text) or uses legacy non-Unicode
+ * Marathi fonts (e.g. Shree-Lipi/KrutiDev) that need OCR for accurate search.
+ */
+export function needsOcr(pages: PdfPageText[]): boolean {
+    if (!hasSelectableText(pages)) return true;
+    const sample = pages
+        .slice(0, 3)
+        .map((p) => p.text || "")
+        .join(" ");
+    const devanagariCount = (sample.match(/[\u0900-\u097F]/g) || []).length;
+    const legacySymbolCount = (sample.match(/[\u00A1-\u00FF]/g) || []).length;
+    return devanagariCount < 10 && legacySymbolCount > 15;
+}
+
+/**
+ * Runs client-side Marathi + English OCR on PDF pages using PDF.js + Tesseract.js.
+ */
+export async function ocrPdfPages(
+    arrayBuffer: ArrayBuffer,
+    onProgress?: (currentPage: number, totalPages: number) => void,
+    maxPages = 15
+): Promise<{ pages: PdfPageText[]; ocrCount: number }> {
+    const pdfjsLib = await import("pdfjs-dist");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+    const { createWorker } = await import("tesseract.js");
+    const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer.slice(0)) });
+    const pdf = await loadingTask.promise;
+    const totalToScan = Math.min(pdf.numPages, maxPages);
+    const pages: PdfPageText[] = [];
+
+    const worker = await createWorker("mar+eng");
+    try {
+        for (let i = 1; i <= totalToScan; i++) {
+            if (onProgress) onProgress(i, totalToScan);
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 2.0 });
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+                await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+                const { data } = await worker.recognize(canvas);
+                const text = (data?.text || "").replace(/\s+/g, " ").trim();
+                pages.push({ pageNumber: i, text });
+            } else {
+                pages.push({ pageNumber: i, text: "" });
+            }
+            canvas.width = 0;
+            canvas.height = 0;
+            page.cleanup();
+        }
+    } finally {
+        await worker.terminate();
+        await pdf.cleanup();
+        await loadingTask.destroy();
+    }
+
+    return { pages, ocrCount: totalToScan };
+}
+
+/**
  * Extracts a contiguous range of 1-based pages from a PDF into a new PDF byte array.
  */
 export async function extractPdfPages(

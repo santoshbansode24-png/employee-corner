@@ -23,6 +23,7 @@ import {
     Scissors,
     RefreshCw,
     X,
+    ScanText,
 } from "lucide-react";
 import {
     extractPdfPages,
@@ -30,6 +31,8 @@ import {
     formatFileSize,
     hasSelectableText,
     MAX_PDF_SIZE_BYTES,
+    needsOcr,
+    ocrPdfPages,
     searchPdfPages,
     type PageSearchMatch,
     type PdfPageText,
@@ -39,6 +42,7 @@ import {
     getDevicePdfBlob,
     listDevicePdfs,
     saveDevicePdf,
+    updateDevicePdfPages,
     type DevicePdfSummary,
 } from "@/lib/device-pdf-db";
 
@@ -121,9 +125,10 @@ export default function RuleAndDocumentFinderPage() {
 
     const effectiveQuery = submittedQuery || debouncedQuery;
 
-    // Device PDF Upload state
+    // Device PDF Upload & OCR state
     const [uploadingDevice, setUploadingDevice] = useState(false);
     const [uploadProgress, setUploadProgress] = useState("");
+    const [ocrRunningId, setOcrRunningId] = useState<string | null>(null);
     const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -250,6 +255,7 @@ export default function RuleAndDocumentFinderPage() {
             let pageCount = 1;
             let pages: PdfPageText[] = [];
             let textSkipped = false;
+            let usedOcr = false;
             try {
                 const buffer = await file.arrayBuffer();
                 const extracted = await extractPdfTextByPage(buffer, (cur, total) => {
@@ -257,6 +263,21 @@ export default function RuleAndDocumentFinderPage() {
                 });
                 pageCount = extracted.pageCount;
                 pages = extracted.pages;
+
+                if (needsOcr(pages)) {
+                    setUploadProgress("Scanned/older Marathi PDF detected — running OCR (Marathi + English)...");
+                    try {
+                        const ocrRes = await ocrPdfPages(buffer, (cur, total) => {
+                            setUploadProgress(`OCR scanning page ${cur} of ${total} (Marathi + English)...`);
+                        });
+                        if (hasSelectableText(ocrRes.pages)) {
+                            pages = ocrRes.pages;
+                            usedOcr = true;
+                        }
+                    } catch {
+                        // Keep initial pages if OCR fails
+                    }
+                }
             } catch {
                 textSkipped = true;
             }
@@ -283,6 +304,8 @@ export default function RuleAndDocumentFinderPage() {
                 type: "success",
                 text: textSkipped
                     ? `"${title}" saved on your device (text indexing skipped for this PDF; you can still open & download it).`
+                    : usedOcr
+                    ? `"${title}" (${pageCount} pages) scanned with Marathi+English OCR and saved privately on your device!`
                     : `"${title}" (${pageCount} pages) saved privately on your device!`,
             });
             const updated = await listDevicePdfs();
@@ -297,6 +320,36 @@ export default function RuleAndDocumentFinderPage() {
             setUploadingDevice(false);
             setUploadProgress("");
             if (fileInputRef.current) fileInputRef.current.value = "";
+        }
+    };
+
+    const handleRunOcrOnDoc = async (doc: UnifiedDoc) => {
+        if (doc.source !== "device") return;
+        setOcrRunningId(doc.id);
+        setNotice(null);
+        setUploadProgress(`Starting Marathi + English OCR for "${doc.title}"...`);
+        try {
+            const blob = await getDevicePdfBlob(doc.id);
+            if (!blob) throw new Error("PDF file not found on device.");
+            const buffer = await blob.arrayBuffer();
+            const { pages, ocrCount } = await ocrPdfPages(buffer, (cur, total) => {
+                setUploadProgress(`OCR scanning "${doc.title}": page ${cur} of ${total}...`);
+            });
+            await updateDevicePdfPages(doc.id, pages);
+            const updated = await listDevicePdfs();
+            setDeviceDocs(updated);
+            setNotice({
+                type: "success",
+                text: `OCR completed for "${doc.title}" (${ocrCount} pages indexed for Marathi + English search)!`,
+            });
+        } catch (err) {
+            setNotice({
+                type: "error",
+                text: err instanceof Error ? err.message : "OCR failed for this PDF.",
+            });
+        } finally {
+            setOcrRunningId(null);
+            setUploadProgress("");
         }
     };
 
@@ -751,10 +804,27 @@ export default function RuleAndDocumentFinderPage() {
                                                     </>
                                                 )}
                                             </div>
-                                            {!hasSelectableText(doc.pages) && (
-                                                <span className="inline-block text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium mt-1">
-                                                    Scanned PDF (Title/GR search)
-                                                </span>
+                                            {needsOcr(doc.pages) && (
+                                                <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                                    <span className="inline-block text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">
+                                                        Scanned / Legacy Font PDF
+                                                    </span>
+                                                    {doc.source === "device" && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRunOcrOnDoc(doc)}
+                                                            disabled={ocrRunningId === doc.id}
+                                                            className="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-0.5 rounded cursor-pointer disabled:opacity-60"
+                                                        >
+                                                            {ocrRunningId === doc.id ? (
+                                                                <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                                            ) : (
+                                                                <ScanText className="w-2.5 h-2.5" />
+                                                            )}
+                                                            {ocrRunningId === doc.id ? "Scanning..." : "Run OCR"}
+                                                        </button>
+                                                    )}
+                                                </div>
                                             )}
                                         </div>
 
